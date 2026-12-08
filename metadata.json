@@ -1,0 +1,6 @@
+{
+  "name": "PolicyGuruji – Smart Insurance CRM",
+  "description": "Insurance Ki Sanjivani — Enterprise mobile-first Insurance CRM connected live to Google Sheets and Google Drive for Motor, Health, Life, Term, Claims, Renewals, KYC, and One-Click Call & WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
