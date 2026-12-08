@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BellRing, Check, CheckCircle2, Clock, Cloud, Loader2, Phone, Send, X } from 'lucide-react';
+import { BellRing, Check, Clock, Phone, Send, X } from 'lucide-react';
 import { useCRM } from '../context/CRMContext';
 import { LeadRecord } from '../types/crm';
 import {
@@ -11,22 +11,15 @@ import {
   triggerMobileNotification,
 } from '../utils/leadReminders';
 import { openCustomerDialer, openCustomerWhatsApp } from '../utils/communication';
-import {
-  fetchWhatsAppCloudStatus,
-  sendViaWhatsAppCloudApi,
-  WhatsAppCloudStatus,
-} from '../services/whatsappCloudApi';
 import { formatIndianDate } from '../utils/formatters';
 
 /**
  * Global background watcher mounted at app root.
  * Checks all scheduled Lead callbacks every 15 seconds and triggers a 5-minute advance
- * mobile notification, audible chime + vibration, interactive Call/WhatsApp alert popup,
- * and automatic Meta WhatsApp Cloud API reminder to the owner when configured on the server.
+ * mobile notification, audible chime + vibration, and interactive Call/WhatsApp alert popup.
  */
 export const LeadReminderWatcher: React.FC = () => {
   const {
-    isSignedIn,
     leads,
     mappings,
     businessProfile,
@@ -38,17 +31,9 @@ export const LeadReminderWatcher: React.FC = () => {
   } = useCRM();
 
   const [activeAlertLeads, setActiveAlertLeads] = useState<LeadRecord[]>([]);
-  const [cloudStatus, setCloudStatus] = useState<WhatsAppCloudStatus | null>(null);
-  const [cloudSentIds, setCloudSentIds] = useState<Record<string, 'sending' | 'sent' | 'error'>>({});
-  const [sendingCustomerCloud, setSendingCustomerCloud] = useState(false);
 
   const alertedKeysRef = useRef<Set<string>>(new Set());
   const snoozedUntilRef = useRef<Record<string, number>>({});
-
-  // Check if Meta WhatsApp Cloud API secrets are configured on server
-  useEffect(() => {
-    fetchWhatsAppCloudStatus().then(setCloudStatus).catch(() => {});
-  }, []);
 
   useEffect(() => {
     const checkReminders = () => {
@@ -74,36 +59,6 @@ export const LeadReminderWatcher: React.FC = () => {
         playReminderChime();
         newlyTriggered.forEach((lead) => {
           triggerMobileNotification(lead).catch(() => {});
-
-          // Automatic 5-minute advance WhatsApp Cloud API reminder to owner's WhatsApp!
-          if (cloudStatus?.configured && isSignedIn) {
-            setCloudSentIds((prev) => ({ ...prev, [lead.id]: 'sending' }));
-            sendViaWhatsAppCloudApi({
-              toOwner: true,
-              mode: 'auto',
-              message: buildSelfWhatsAppReminderText(lead),
-              templateParams: [
-                lead.customerName,
-                lead.productCategory,
-                formatCallbackTime12h(lead.callbackTime),
-                lead.mobileNumber || 'N/A',
-              ],
-            })
-              .then((res) => {
-                if (res.ok) {
-                  setCloudSentIds((prev) => ({ ...prev, [lead.id]: 'sent' }));
-                  pushToast(
-                    'success',
-                    `${lead.customerName} चा 5-मिनिट WhatsApp Cloud API रिमाइंडर तुमच्या WhatsApp वर पाठवला!`
-                  );
-                } else {
-                  setCloudSentIds((prev) => ({ ...prev, [lead.id]: 'error' }));
-                }
-              })
-              .catch(() => {
-                setCloudSentIds((prev) => ({ ...prev, [lead.id]: 'error' }));
-              });
-          }
         });
         setActiveAlertLeads((prev) => {
           const existingIds = new Set(prev.map((p) => p.id));
@@ -115,13 +70,12 @@ export const LeadReminderWatcher: React.FC = () => {
     checkReminders();
     const timer = window.setInterval(checkReminders, 15000);
     return () => window.clearInterval(timer);
-  }, [leads, cloudStatus?.configured, isSignedIn, pushToast]);
+  }, [leads]);
 
   if (activeAlertLeads.length === 0) return null;
 
   const currentLead = activeAlertLeads[0];
   const minsLeft = getMinutesUntilCallback(currentLead.callbackTimestamp);
-  const autoCloudState = cloudSentIds[currentLead.id];
 
   const dismissLead = (leadId: string) => {
     setActiveAlertLeads((prev) => prev.filter((l) => l.id !== leadId));
@@ -169,39 +123,6 @@ export const LeadReminderWatcher: React.FC = () => {
         ShortNote: lead.shortNotes,
       },
     });
-  };
-
-  const handleDirectCloudSendToCustomer = async (lead: LeadRecord) => {
-    const contact = lead.mobileNumber || lead.alternateMobile;
-    if (!contact) return;
-    setSendingCustomerCloud(true);
-    const msg = `नमस्कार ${lead.customerName} जी, PolicyGuruji Insurance कडून नमस्कार.\n\n${lead.productCategory} संदर्भात आपला ठरलेला कॉल ${formatCallbackTime12h(lead.callbackTime)} वाजता आहे. काही बदल असल्यास येथे कळवा किंवा +91 7588191875 वर संपर्क साधा.`;
-    const res = await sendViaWhatsAppCloudApi({
-      to: contact,
-      mode: 'auto',
-      message: msg,
-      templateParams: [
-        lead.customerName,
-        lead.productCategory,
-        lead.callbackDate ? formatIndianDate(lead.callbackDate) : 'Today',
-        formatCallbackTime12h(lead.callbackTime),
-      ],
-    });
-    setSendingCustomerCloud(false);
-    if (res.ok) {
-      logCommunication({
-        channel: 'WhatsApp',
-        customerName: lead.customerName,
-        mobileNumber: contact,
-        module: 'Lead Callback (Cloud API)',
-        policyOrClaimId: lead.leadId,
-        templateTitle: `Cloud API (${res.modeUsed})`,
-        messagePreview: msg.slice(0, 140),
-      });
-      pushToast('success', `${lead.customerName} यांना WhatsApp Cloud API द्वारे रिमाइंडर पाठवला!`);
-    } else {
-      pushToast('error', res.error || 'Cloud API send failed');
-    }
   };
 
   const handleWhatsAppSelf = (lead: LeadRecord) => {
@@ -279,29 +200,6 @@ export const LeadReminderWatcher: React.FC = () => {
             </div>
           </div>
 
-          {autoCloudState && (
-            <div
-              className={`rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-2 ${
-                autoCloudState === 'sent'
-                  ? 'bg-emerald-50 text-[#064E3B] border border-emerald-200'
-                  : autoCloudState === 'sending'
-                  ? 'bg-neutral-50 text-neutral-700 border border-neutral-200'
-                  : 'bg-amber-50 text-amber-800 border border-amber-200'
-              }`}
-            >
-              {autoCloudState === 'sending' && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
-              {autoCloudState === 'sent' && <CheckCircle2 className="w-3.5 h-3.5 text-[#059669] shrink-0" />}
-              {autoCloudState === 'error' && <Cloud className="w-3.5 h-3.5 shrink-0" />}
-              <span>
-                {autoCloudState === 'sent'
-                  ? 'Auto WhatsApp Cloud API रिमाइंडर तुमच्या नंबरवर पाठवला!'
-                  : autoCloudState === 'sending'
-                  ? 'WhatsApp Cloud API रिमाइंडर पाठवत आहे...'
-                  : 'Cloud API auto-alert failed — खालील Self WA बटन वापरा.'}
-              </span>
-            </div>
-          )}
-
           {currentLead.shortNotes && (
             <div className="rounded-xl bg-[#F6F9F7] border border-neutral-200 p-2.5 text-xs text-neutral-700 leading-relaxed max-h-24 overflow-y-auto">
               <span className="font-semibold text-[#064E3B]">Short Note: </span>
@@ -319,44 +217,24 @@ export const LeadReminderWatcher: React.FC = () => {
               <Phone className="w-4 h-4" />
               <span>Call Customer</span>
             </button>
-            {cloudStatus?.configured ? (
-              <button
-                type="button"
-                disabled={sendingCustomerCloud}
-                onClick={() => handleDirectCloudSendToCustomer(currentLead)}
-                className="min-h-[42px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-              >
-                {sendingCustomerCloud ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Cloud className="w-4 h-4" />
-                )}
-                <span>Cloud API Send</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => handleWhatsAppCustomer(currentLead)}
-                className="min-h-[42px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-              >
-                <Send className="w-4 h-4" />
-                <span>WA Customer</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => handleWhatsAppCustomer(currentLead)}
+              className="min-h-[42px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+            >
+              <Send className="w-4 h-4" />
+              <span>WA Customer</span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-neutral-100">
             <button
               type="button"
-              onClick={() =>
-                cloudStatus?.configured
-                  ? handleWhatsAppCustomer(currentLead)
-                  : handleWhatsAppSelf(currentLead)
-              }
+              onClick={() => handleWhatsAppSelf(currentLead)}
               className="h-9 px-2.5 rounded-lg bg-emerald-50 text-[#064E3B] hover:bg-emerald-100 text-[11px] font-bold inline-flex items-center gap-1"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>{cloudStatus?.configured ? 'Edit & Open WA' : 'Self WA Reminder'}</span>
+              <span>Self WA Reminder</span>
             </button>
 
             <div className="flex items-center gap-1.5">

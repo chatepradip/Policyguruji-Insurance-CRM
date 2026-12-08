@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cloud, ExternalLink, Eye, Loader2, MessageSquare, Pencil, Phone, Send, X } from 'lucide-react';
+import { ExternalLink, Eye, MessageSquare, Pencil, Phone, Send, X } from 'lucide-react';
 import { MessageLanguage, MessageTemplateId } from '../types/crm';
 import {
   generateWhatsAppMessage,
@@ -7,11 +7,6 @@ import {
   openCustomerDialer,
   openCustomerWhatsApp,
 } from '../utils/communication';
-import {
-  fetchWhatsAppCloudStatus,
-  sendViaWhatsAppCloudApi,
-  WhatsAppCloudStatus,
-} from '../services/whatsappCloudApi';
 import { useCRM } from '../context/CRMContext';
 import { WhatsAppIcon } from './CommunicationButtons';
 import { WhatsAppPreviewBubble } from './WhatsAppPreviewBubble';
@@ -29,8 +24,6 @@ export const WhatsAppComposerModal: React.FC = () => {
   const [language, setLanguage] = useState<MessageLanguage>('en');
   const [messageText, setMessageText] = useState('');
   const [previewMode, setPreviewMode] = useState<'preview' | 'edit'>('preview');
-  const [cloudStatus, setCloudStatus] = useState<WhatsAppCloudStatus | null>(null);
-  const [sendingCloud, setSendingCloud] = useState(false);
 
   useEffect(() => {
     if (!whatsappRequest) return;
@@ -41,7 +34,6 @@ export const WhatsAppComposerModal: React.FC = () => {
     setMessageText(
       generateWhatsAppMessage(defaultId, defaultLang, whatsappRequest.variables, templates)
     );
-    fetchWhatsAppCloudStatus().then(setCloudStatus).catch(() => {});
   }, [whatsappRequest, templates]);
 
   if (!whatsappRequest) return null;
@@ -90,38 +82,6 @@ export const WhatsAppComposerModal: React.FC = () => {
       templateTitle: tpl?.title || 'Custom Message',
       messagePreview: messageText.slice(0, 140),
     });
-    closeWhatsAppComposer();
-  };
-
-  const handleSendViaCloudApi = async () => {
-    if (!norm.valid) {
-      pushToast('error', norm.error || 'Invalid mobile number');
-      return;
-    }
-    setSendingCloud(true);
-    const res = await sendViaWhatsAppCloudApi({
-      to: whatsappRequest.mobile,
-      mode: 'text',
-      message: messageText,
-    });
-    setSendingCloud(false);
-
-    if (!res.ok) {
-      pushToast('error', res.error || 'WhatsApp Cloud API send failed');
-      return;
-    }
-
-    const tpl = templates.find((t) => t.id === selectedTemplateId);
-    logCommunication({
-      channel: 'WhatsApp',
-      customerName: whatsappRequest.customerName,
-      mobileNumber: norm.display,
-      module: `${whatsappRequest.moduleLabel} (Cloud API)`,
-      policyOrClaimId: whatsappRequest.policyOrClaimId,
-      templateTitle: `${tpl?.title || 'Custom'} · Cloud API`,
-      messagePreview: messageText.slice(0, 140),
-    });
-    pushToast('success', `${whatsappRequest.customerName} यांना WhatsApp Cloud API ने मेसेज पाठवला!`);
     closeWhatsAppComposer();
   };
 
@@ -314,21 +274,6 @@ export const WhatsAppComposerModal: React.FC = () => {
             Cancel
           </button>
           <div className="flex flex-wrap items-center gap-2">
-            {cloudStatus?.configured && (
-              <button
-                type="button"
-                onClick={handleSendViaCloudApi}
-                disabled={!norm.valid || sendingCloud || !messageText.trim()}
-                className="h-11 px-4 rounded-xl bg-[#064E3B] text-white text-sm font-semibold hover:bg-[#053F30] active:scale-[0.98] transition-all inline-flex items-center gap-2 disabled:opacity-50"
-              >
-                {sendingCloud ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Cloud className="w-4 h-4" />
-                )}
-                <span>{sendingCloud ? 'Sending...' : 'Send via Cloud API'}</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={handleOpenWithTemplate}

@@ -1,20 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Bell,
   BellRing,
   CalendarPlus,
   Car,
-  Check,
-  CheckCircle2,
   Clock,
-  Cloud,
-  Copy,
   ExternalLink,
   FileSpreadsheet,
   HeartPulse,
   Kanban,
   List,
-  Loader2,
   NotebookPen,
   Plus,
   RefreshCw,
@@ -44,17 +39,11 @@ import {
   buildSelfWhatsAppReminderText,
   downloadCallbackCalendarInvite,
   formatCallbackTime12h,
-  generateAppsScriptAutoReminderCode,
   getMinutesUntilCallback,
   playReminderChime,
   requestLeadNotificationPermission,
 } from '../utils/leadReminders';
 import { openCustomerWhatsApp } from '../utils/communication';
-import {
-  fetchWhatsAppCloudStatus,
-  sendTestWhatsAppCloudMessage,
-  WhatsAppCloudStatus,
-} from '../services/whatsappCloudApi';
 
 type ProductFilter = 'all' | 'Motor Insurance' | 'Health Insurance' | 'Life Insurance' | 'Mutual Fund' | 'other';
 type StageFilter = 'all' | 'callbacks_today' | LeadStage;
@@ -130,15 +119,7 @@ export const LeadsView: React.FC = () => {
 
   // Panels & Modals
   const [showAddForm, setShowAddForm] = useState(!isSheetConnected || leads.length === 0);
-  const [showAutomationGuide, setShowAutomationGuide] = useState(false);
   const [showSheetMapper, setShowSheetMapper] = useState(false);
-  const [copiedScript, setCopiedScript] = useState(false);
-  const [cloudStatus, setCloudStatus] = useState<WhatsAppCloudStatus | null>(null);
-  const [testingCloud, setTestingCloud] = useState(false);
-
-  useEffect(() => {
-    fetchWhatsAppCloudStatus().then(setCloudStatus).catch(() => {});
-  }, []);
 
   // Mobile Notification Permission State
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
@@ -446,19 +427,6 @@ export const LeadsView: React.FC = () => {
     }
   };
 
-  const handleCopyAppsScript = async () => {
-    try {
-      await navigator.clipboard.writeText(
-        generateAppsScriptAutoReminderCode(businessProfile.phone.replace(/\D/g, ''))
-      );
-      setCopiedScript(true);
-      pushToast('success', 'Google Apps Script कॉपी झाला!');
-      setTimeout(() => setCopiedScript(false), 2500);
-    } catch {
-      pushToast('error', 'Unable to copy script automatically.');
-    }
-  };
-
   if (showSheetMapper) {
     return (
       <div className="space-y-4">
@@ -586,8 +554,8 @@ export const LeadsView: React.FC = () => {
         </div>
       )}
 
-      {/* 5-Minute Alert & Auto-WhatsApp Guide Strip */}
-      <div className="rounded-2xl bg-white border border-neutral-200 p-4 space-y-3">
+      {/* 5-Minute Alert & Calendar Alarm Strip */}
+      <div className="rounded-2xl bg-white border border-neutral-200 p-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center shrink-0">
@@ -595,10 +563,10 @@ export const LeadsView: React.FC = () => {
             </div>
             <div>
               <div className="font-display font-bold text-xs sm:text-sm text-[#0A0F0D]">
-                5 मिनिटे अगोदर मोबाईल अलर्ट + Phone Calendar Alarm + WhatsApp रिमाइंडर
+                5 मिनिटे अगोदर मोबाईल अलर्ट + Phone Calendar Alarm + 1-Tap WhatsApp
               </div>
               <p className="text-[11px] sm:text-xs text-neutral-500">
-                App उघडे असताना 5 मिनिटे आधी साउंड + व्हायब्रेशन अलर्ट वाजतो. फोन लॉक असतानाही अलार्मसाठी .ics Calendar Alarm व Background Auto-WhatsApp सेटअप वापरा.
+                App उघडे असताना 5 मिनिटे आधी साउंड + व्हायब्रेशन अलर्ट वाजतो. फोन लॉक असतानाही अलार्मसाठी प्रत्येक लीडवरील 5-Min Alarm (.ics) बटन वापरा.
               </p>
             </div>
           </div>
@@ -616,24 +584,6 @@ export const LeadsView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setShowAutomationGuide((v) => !v)}
-              className={`h-9 px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 ${
-                cloudStatus?.configured
-                  ? 'bg-[#064E3B] border-[#064E3B] text-white hover:bg-[#053F30]'
-                  : 'bg-emerald-50 border-emerald-200 text-[#064E3B] hover:bg-emerald-100'
-              }`}
-            >
-              <Cloud className="w-3.5 h-3.5" />
-              <span>
-                {cloudStatus?.configured
-                  ? 'WhatsApp Cloud API: Connected'
-                  : showAutomationGuide
-                  ? 'Hide Cloud API Setup'
-                  : 'Connect WhatsApp Cloud API'}
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={() => setShowSheetMapper(true)}
               className="h-9 px-3 rounded-xl border border-neutral-200 text-xs font-semibold text-neutral-600 hover:bg-neutral-50"
             >
@@ -641,134 +591,6 @@ export const LeadsView: React.FC = () => {
             </button>
           </div>
         </div>
-
-        {showAutomationGuide && (
-          <div className="rounded-xl bg-[#F6F9F7] border border-emerald-200 p-4 space-y-4 text-xs text-neutral-700">
-            {/* Live Meta WhatsApp Cloud API Server Status & Test Controls */}
-            <div className="rounded-xl bg-white border border-emerald-200 p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-2.5">
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                      cloudStatus?.configured
-                        ? 'bg-emerald-100 text-[#064E3B]'
-                        : 'bg-amber-50 text-amber-700'
-                    }`}
-                  >
-                    {cloudStatus?.configured ? (
-                      <CheckCircle2 className="w-5 h-5" />
-                    ) : (
-                      <Cloud className="w-5 h-5" />
-                    )}
-                  </div>
-                  <div>
-                    <div className="font-display font-bold text-sm text-[#0A0F0D]">
-                      Meta WhatsApp Business Cloud API (Direct Server Integration)
-                    </div>
-                    <p className="text-xs text-neutral-600 mt-0.5">
-                      {cloudStatus?.configured
-                        ? `Connected (${cloudStatus.apiVersion}) · Owner WhatsApp: ${cloudStatus.ownerPhoneMasked}${
-                            cloudStatus.callbackTemplateName
-                              ? ` · Template: ${cloudStatus.callbackTemplateName}`
-                              : ''
-                          }`
-                        : 'तुमचा Meta WhatsApp Cloud API Access Token व Phone Number ID फक्त AI Studio च्या Secrets पॅनेलमध्ये टाका — कीज ब्राउझरमध्ये कधीही दिसणार नाहीत.'}
-                    </p>
-                  </div>
-                </div>
-
-                {cloudStatus?.configured && isSignedIn && (
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      disabled={testingCloud}
-                      onClick={async () => {
-                        setTestingCloud(true);
-                        const res = await sendTestWhatsAppCloudMessage('template');
-                        setTestingCloud(false);
-                        if (res.ok) {
-                          pushToast(
-                            'success',
-                            `Test Template मेसेज (${res.to}) वर यशस्वीरित्या पाठवला! ID: ${res.messageId}`
-                          );
-                        } else {
-                          pushToast('error', res.error || 'Test send failed');
-                        }
-                      }}
-                      className="h-9 px-3 rounded-xl bg-[#059669] hover:bg-[#047857] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center gap-1.5"
-                    >
-                      {testingCloud ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Send className="w-3.5 h-3.5" />
-                      )}
-                      <span>Test Template Send</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={testingCloud}
-                      onClick={async () => {
-                        setTestingCloud(true);
-                        const res = await sendTestWhatsAppCloudMessage('text');
-                        setTestingCloud(false);
-                        if (res.ok) {
-                          pushToast(
-                            'success',
-                            `Test Text मेसेज (${res.to}) वर यशस्वीरित्या पाठवला!`
-                          );
-                        } else {
-                          pushToast('error', res.error || 'Text send failed (requires 24h window)');
-                        }
-                      }}
-                      className="h-9 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 text-[#064E3B] text-xs font-bold inline-flex items-center gap-1.5"
-                    >
-                      <span>Test Text Send</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2 border-t border-neutral-100 text-[11px]">
-                <div className="rounded-lg bg-[#F6F9F7] p-2.5 space-y-1">
-                  <div className="font-bold text-[#064E3B]">AI Studio Secrets पॅनेलमध्ये हे Secrets टाका:</div>
-                  <div className="font-mono text-neutral-700 space-y-0.5">
-                    <div>1. WHATSAPP_ACCESS_TOKEN (Meta Permanent / System Token)</div>
-                    <div>2. WHATSAPP_PHONE_NUMBER_ID (Meta Phone Number ID)</div>
-                    <div>3. WHATSAPP_OWNER_PHONE (उदा. 917588191875)</div>
-                    <div>4. WHATSAPP_CALLBACK_TEMPLATE_NAME (ऐच्छिक — Approved Template)</div>
-                  </div>
-                </div>
-                <div className="rounded-lg bg-[#F6F9F7] p-2.5 space-y-1">
-                  <div className="font-bold text-[#064E3B]">अॅपमध्ये ऑटोमॅटिक काय सुरू होईल?</div>
-                  <ul className="list-disc pl-4 text-neutral-600 space-y-0.5">
-                    <li>कॉलच्या 5 मिनिटे अगोदर तुमच्या WhatsApp वर ऑटोमॅटिक Cloud API रिमाइंडर.</li>
-                    <li>प्रत्येक WhatsApp Composer मध्ये थेट <strong>Send via Cloud API</strong> बटन.</li>
-                    <li>फोन बंद असतानाही अलार्मसाठी .ics Calendar Alarm व खालील Apps Script.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-[#0A0F0D]">
-                  24×7 Background Google Apps Script (अॅप बंद असतानाही Google Sheet मधून थेट Meta Cloud API)
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopyAppsScript}
-                  className="h-8 px-3 rounded-lg bg-[#064E3B] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#053F30]"
-                >
-                  {copiedScript ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedScript ? 'Copied!' : 'Copy Script'}</span>
-                </button>
-              </div>
-              <pre className="p-3 rounded-xl bg-[#0A0F0D] text-emerald-200 text-[11px] overflow-x-auto max-h-48 leading-relaxed">
-                {generateAppsScriptAutoReminderCode(businessProfile.phone.replace(/\D/g, ''))}
-              </pre>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Add New Lead Form (Auto-Creates Google Sheet if Missing & Saves Row!) */}
