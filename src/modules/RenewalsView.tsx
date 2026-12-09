@@ -15,6 +15,7 @@ import {
   normalizeUrl,
   parseIndianDate,
 } from '../utils/formatters';
+import { getPolicyWhatsAppTemplateId, isPolicyRecordExpired } from '../utils/communication';
 
 interface UnifiedRenewalItem {
   id: string;
@@ -464,15 +465,16 @@ export const RenewalsView: React.FC = () => {
                     mobile={item.mobile}
                     fallbackMobile={item.fallbackMobile}
                     moduleLabel={`Renewal (${item.typeLabel})`}
-                    defaultTemplateId={
+                    defaultTemplateId={getPolicyWhatsAppTemplateId(
                       item.typeLabel === 'Motor'
-                        ? 'motor_renewal'
+                        ? 'motor'
                         : item.typeLabel === 'Health'
-                        ? 'health_renewal'
+                        ? 'health'
                         : item.typeLabel === 'Life'
-                        ? 'life_premium'
-                        : 'term_premium'
-                    }
+                        ? 'life'
+                        : 'term',
+                      isPolicyRecordExpired(item.bucket, item.daysRemaining)
+                    )}
                     policyOrClaimId={item.policyNo}
                     variables={{
                       CustomerName: item.customerName,

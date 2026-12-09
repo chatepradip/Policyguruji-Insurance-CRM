@@ -4,7 +4,11 @@ import { MessageLanguage, WhatsAppTemplate } from '../types/crm';
 import { useCRM } from '../context/CRMContext';
 import { CommunicationButtons } from '../components/CommunicationButtons';
 import { WhatsAppPreviewBubble } from '../components/WhatsAppPreviewBubble';
-import { DEFAULT_WHATSAPP_TEMPLATES } from '../utils/communication';
+import {
+  DEFAULT_WHATSAPP_TEMPLATES,
+  getPolicyWhatsAppTemplateId,
+  isPolicyRecordExpired,
+} from '../utils/communication';
 
 export const CommunicationView: React.FC = () => {
   const {
@@ -108,9 +112,42 @@ export const CommunicationView: React.FC = () => {
           ) : (
             <div className="divide-y divide-neutral-100">
               {filteredCustomers.slice(0, 40).map((c) => {
-                const firstMotor = c.motorPolicies[0];
-                const firstHealth = c.healthPolicies[0];
-                const firstLife = c.lifePolicies[0];
+                const expiredMotor = c.motorPolicies.find((m) =>
+                  isPolicyRecordExpired(m.expiryBucket, m.daysRemaining)
+                );
+                const expiredHealth = c.healthPolicies.find((h) =>
+                  isPolicyRecordExpired(h.expiryBucket, h.daysRemaining)
+                );
+                const expiredLife = c.lifePolicies.find(
+                  (l) =>
+                    l.paymentStatusLabel !== 'Paid' &&
+                    (isPolicyRecordExpired(l.dueBucket, l.daysToDueDate) ||
+                      l.paymentStatusLabel === 'Overdue')
+                );
+                const targetMotor = expiredMotor || c.motorPolicies[0];
+                const targetHealth = expiredHealth || c.healthPolicies[0];
+                const targetLife = expiredLife || c.lifePolicies[0];
+                const activeType: 'motor' | 'health' | 'life' | 'other' = expiredMotor
+                  ? 'motor'
+                  : expiredHealth
+                  ? 'health'
+                  : expiredLife
+                  ? 'life'
+                  : targetMotor
+                  ? 'motor'
+                  : targetHealth
+                  ? 'health'
+                  : targetLife
+                  ? 'life'
+                  : 'other';
+                const isExp =
+                  activeType === 'motor'
+                    ? Boolean(expiredMotor)
+                    : activeType === 'health'
+                    ? Boolean(expiredHealth)
+                    : activeType === 'life'
+                    ? Boolean(expiredLife)
+                    : false;
                 return (
                   <div
                     key={c.customerId}
@@ -132,21 +169,30 @@ export const CommunicationView: React.FC = () => {
                       mobile={c.mobile}
                       fallbackMobile={c.alternateMobile}
                       moduleLabel="Communication Follow-up Queue"
-                      defaultTemplateId={
-                        firstMotor
-                          ? 'motor_renewal'
-                          : firstHealth
-                          ? 'health_renewal'
-                          : firstLife
-                          ? 'life_premium'
-                          : 'policy_expiry'
-                      }
+                      defaultTemplateId={getPolicyWhatsAppTemplateId(activeType, isExp)}
                       variables={{
                         CustomerName: c.name,
-                        VehicleNumber: firstMotor?.registrationNo,
-                        PolicyNumber: firstMotor?.policyNo || firstHealth?.policyNo || firstLife?.policyNo,
-                        InsuranceCompany: firstMotor?.insurer || firstHealth?.company || firstLife?.productName,
-                        ExpiryDate: firstMotor?.expiryDate || firstHealth?.expiryDate || firstLife?.dueDate,
+                        VehicleNumber: activeType === 'motor' ? targetMotor?.registrationNo : undefined,
+                        PolicyNumber:
+                          activeType === 'motor'
+                            ? targetMotor?.policyNo
+                            : activeType === 'health'
+                            ? targetHealth?.policyNo
+                            : targetLife?.policyNo,
+                        InsuranceCompany:
+                          activeType === 'motor'
+                            ? targetMotor?.insurer
+                            : activeType === 'health'
+                            ? targetHealth?.company
+                            : targetLife?.productName,
+                        ExpiryDate:
+                          activeType === 'motor'
+                            ? targetMotor?.expiryDate
+                            : activeType === 'health'
+                            ? targetHealth?.expiryDate || targetHealth?.endDate
+                            : targetLife?.dueDate,
+                        DueDate: activeType === 'life' ? targetLife?.dueDate : undefined,
+                        GraceDate: activeType === 'life' ? targetLife?.graceDate : undefined,
                       }}
                     />
                   </div>

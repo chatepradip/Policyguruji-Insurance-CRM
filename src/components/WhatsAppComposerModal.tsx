@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, Eye, MessageSquare, Pencil, Phone, Send, X } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Eye, MessageSquare, Pencil, Phone, Send, X } from 'lucide-react';
 import { MessageLanguage, MessageTemplateId } from '../types/crm';
 import {
   generateWhatsAppMessage,
@@ -39,6 +39,7 @@ export const WhatsAppComposerModal: React.FC = () => {
   if (!whatsappRequest) return null;
 
   const norm = normalizeIndianMobileNumber(whatsappRequest.mobile);
+  const isExpiredTemplate = selectedTemplateId.endsWith('_expired');
 
   const handleTemplateOrLangChange = (tplId: MessageTemplateId, lang: MessageLanguage) => {
     setSelectedTemplateId(tplId);
@@ -133,6 +134,18 @@ export const WhatsAppComposerModal: React.FC = () => {
           {!norm.valid && (
             <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 font-medium">
               {norm.error}
+            </div>
+          )}
+
+          {isExpiredTemplate && (
+            <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-red-800">
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">EXPIRED POLICY ALERT:</span>{' '}
+                <span>
+                  Urgent expired-policy renewal template auto-selected so the customer calls back immediately.
+                </span>
+              </div>
             </div>
           )}
 

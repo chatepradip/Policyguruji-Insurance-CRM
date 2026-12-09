@@ -438,9 +438,13 @@ export type MessageLanguage = 'en' | 'hi' | 'mr';
 
 export type MessageTemplateId =
   | 'motor_renewal'
+  | 'motor_expired'
   | 'health_renewal'
+  | 'health_expired'
   | 'life_premium'
+  | 'life_expired'
   | 'term_premium'
+  | 'term_expired'
   | 'policy_expiry'
   | 'claim_followup'
   | 'kyc_pending'

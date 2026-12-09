@@ -31,7 +31,11 @@ import {
   maskBankAccount,
   normalizeUrl,
 } from '../utils/formatters';
-import { normalizeIndianMobileNumber } from '../utils/communication';
+import {
+  getPolicyWhatsAppTemplateId,
+  isPolicyRecordExpired,
+  normalizeIndianMobileNumber,
+} from '../utils/communication';
 import { MODULE_SCHEMAS } from '../services/mappingEngine';
 
 const BUCKET_FILTERS: Array<{ id: PolicyBucketFilter; label: string; tone?: 'red' | 'blue' | 'amber' | 'emerald' }> = [
@@ -552,7 +556,10 @@ export const PoliciesView: React.FC = () => {
                 mobile={detailMotor.customerMobile}
                 fallbackMobile={detailMotor.phone}
                 moduleLabel="Motor Details"
-                defaultTemplateId="motor_renewal"
+                defaultTemplateId={getPolicyWhatsAppTemplateId(
+                  'motor',
+                  isPolicyRecordExpired(detailMotor.expiryBucket, detailMotor.daysRemaining)
+                )}
                 policyOrClaimId={detailMotor.policyNo}
                 size="md"
                 variables={{
@@ -620,7 +627,10 @@ export const PoliciesView: React.FC = () => {
                 mobile={detailHealth.proposerMobile}
                 fallbackMobile={detailHealth.customerPhone}
                 moduleLabel="Health Details"
-                defaultTemplateId="health_renewal"
+                defaultTemplateId={getPolicyWhatsAppTemplateId(
+                  'health',
+                  isPolicyRecordExpired(detailHealth.expiryBucket, detailHealth.daysRemaining)
+                )}
                 policyOrClaimId={detailHealth.policyNo}
                 size="md"
                 variables={{
@@ -681,7 +691,11 @@ export const PoliciesView: React.FC = () => {
                 customerName={detailLife.clientName}
                 mobile={detailLife.clientContact}
                 moduleLabel="Life Details"
-                defaultTemplateId="life_premium"
+                defaultTemplateId={getPolicyWhatsAppTemplateId(
+                  'life',
+                  isPolicyRecordExpired(detailLife.dueBucket, detailLife.daysToDueDate) ||
+                    detailLife.paymentStatusLabel === 'Overdue'
+                )}
                 policyOrClaimId={detailLife.policyNo}
                 size="md"
                 variables={{
@@ -947,7 +961,10 @@ const MotorList: React.FC<{
                           mobile={m.customerMobile}
                           fallbackMobile={m.phone}
                           moduleLabel="Motor Insurance"
-                          defaultTemplateId="motor_renewal"
+                          defaultTemplateId={getPolicyWhatsAppTemplateId(
+                            'motor',
+                            isPolicyRecordExpired(m.expiryBucket, m.daysRemaining)
+                          )}
                           policyOrClaimId={m.policyNo}
                           variables={{
                             CustomerName: m.customerName,
@@ -1021,7 +1038,10 @@ const MotorList: React.FC<{
                 mobile={m.customerMobile}
                 fallbackMobile={m.phone}
                 moduleLabel="Motor Insurance"
-                defaultTemplateId="motor_renewal"
+                defaultTemplateId={getPolicyWhatsAppTemplateId(
+                  'motor',
+                  isPolicyRecordExpired(m.expiryBucket, m.daysRemaining)
+                )}
                 policyOrClaimId={m.policyNo}
                 variables={{
                   CustomerName: m.customerName,
@@ -1128,7 +1148,10 @@ const HealthList: React.FC<{
                           mobile={h.proposerMobile}
                           fallbackMobile={h.customerPhone}
                           moduleLabel="Health Insurance"
-                          defaultTemplateId="health_renewal"
+                          defaultTemplateId={getPolicyWhatsAppTemplateId(
+                            'health',
+                            isPolicyRecordExpired(h.expiryBucket, h.daysRemaining)
+                          )}
                           policyOrClaimId={h.policyNo}
                           variables={{
                             CustomerName: h.customerName,
@@ -1199,7 +1222,10 @@ const HealthList: React.FC<{
                 mobile={h.proposerMobile}
                 fallbackMobile={h.customerPhone}
                 moduleLabel="Health Insurance"
-                defaultTemplateId="health_renewal"
+                defaultTemplateId={getPolicyWhatsAppTemplateId(
+                  'health',
+                  isPolicyRecordExpired(h.expiryBucket, h.daysRemaining)
+                )}
                 policyOrClaimId={h.policyNo}
                 variables={{
                   CustomerName: h.customerName,
@@ -1303,7 +1329,11 @@ const LifeList: React.FC<{
                           customerName={l.clientName}
                           mobile={l.clientContact}
                           moduleLabel="Life Insurance"
-                          defaultTemplateId="life_premium"
+                          defaultTemplateId={getPolicyWhatsAppTemplateId(
+                            'life',
+                            isPolicyRecordExpired(l.dueBucket, l.daysToDueDate) ||
+                              l.paymentStatusLabel === 'Overdue'
+                          )}
                           policyOrClaimId={l.policyNo}
                           variables={{
                             CustomerName: l.clientName,
@@ -1373,7 +1403,11 @@ const LifeList: React.FC<{
                 customerName={l.clientName}
                 mobile={l.clientContact}
                 moduleLabel="Life Insurance"
-                defaultTemplateId="life_premium"
+                defaultTemplateId={getPolicyWhatsAppTemplateId(
+                  'life',
+                  isPolicyRecordExpired(l.dueBucket, l.daysToDueDate) ||
+                    l.paymentStatusLabel === 'Overdue'
+                )}
                 policyOrClaimId={l.policyNo}
                 variables={{
                   CustomerName: l.clientName,
@@ -1442,7 +1476,10 @@ const GenericList: React.FC<{
               customerName={g.customerName}
               mobile={g.mobile}
               moduleLabel={module === 'term' ? 'Term Insurance' : 'Other Insurance'}
-              defaultTemplateId="term_premium"
+              defaultTemplateId={getPolicyWhatsAppTemplateId(
+                module,
+                isPolicyRecordExpired(g.expiryBucket, g.daysRemaining)
+              )}
               policyOrClaimId={g.policyNo}
               variables={{
                 CustomerName: g.customerName,

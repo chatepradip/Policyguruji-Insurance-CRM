@@ -14,7 +14,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import { Customer360 } from '../types/crm';
+import { Customer360, MessageTemplateId } from '../types/crm';
 import { useCRM } from '../context/CRMContext';
 import { CommunicationButtons } from '../components/CommunicationButtons';
 import { RenewPolicyButton } from '../components/PolicyRenewalModal';
@@ -26,7 +26,175 @@ import {
   maskPAN,
   normalizeUrl,
 } from '../utils/formatters';
-import { normalizeIndianMobileNumber } from '../utils/communication';
+import {
+  getPolicyWhatsAppTemplateId,
+  isPolicyRecordExpired,
+  normalizeIndianMobileNumber,
+  WhatsAppVariables,
+} from '../utils/communication';
+
+function getCustomerSmartWhatsApp(c: Customer360): {
+  defaultTemplateId: MessageTemplateId;
+  policyOrClaimId?: string;
+  variables: WhatsAppVariables;
+} {
+  const norm = normalizeIndianMobileNumber(c.mobile);
+  const baseMobile = norm.valid ? norm.display : c.mobile;
+
+  // 1. Prioritize any EXPIRED / OVERDUE policy first (Motor -> Health -> unpaid Life -> Term)
+  const expMotor = c.motorPolicies.find((m) => isPolicyRecordExpired(m.expiryBucket, m.daysRemaining));
+  if (expMotor) {
+    return {
+      defaultTemplateId: 'motor_expired',
+      policyOrClaimId: expMotor.policyNo,
+      variables: {
+        CustomerName: expMotor.customerName || c.name,
+        MobileNumber: baseMobile,
+        VehicleNumber: expMotor.registrationNo,
+        PolicyNumber: expMotor.policyNo,
+        InsuranceCompany: expMotor.insurer,
+        ExpiryDate: formatIndianDate(expMotor.expiryDate),
+        PremiumAmount: formatINR(expMotor.renewalPremiumNumeric),
+        PaymentLink: expMotor.paymentLink,
+      },
+    };
+  }
+
+  const expHealth = c.healthPolicies.find((h) => isPolicyRecordExpired(h.expiryBucket, h.daysRemaining));
+  if (expHealth) {
+    return {
+      defaultTemplateId: 'health_expired',
+      policyOrClaimId: expHealth.policyNo,
+      variables: {
+        CustomerName: expHealth.customerName || c.name,
+        MobileNumber: baseMobile,
+        PolicyNumber: expHealth.policyNo,
+        InsuranceCompany: expHealth.company,
+        ExpiryDate: formatIndianDate(expHealth.expiryDate || expHealth.endDate),
+        PremiumAmount: formatINR(expHealth.premiumNumeric),
+        PaymentLink: expHealth.paymentLink,
+      },
+    };
+  }
+
+  const expLife = c.lifePolicies.find(
+    (l) =>
+      l.paymentStatusLabel !== 'Paid' &&
+      (isPolicyRecordExpired(l.dueBucket, l.daysToDueDate) || l.paymentStatusLabel === 'Overdue')
+  );
+  if (expLife) {
+    return {
+      defaultTemplateId: 'life_expired',
+      policyOrClaimId: expLife.policyNo,
+      variables: {
+        CustomerName: expLife.clientName || c.name,
+        MobileNumber: baseMobile,
+        PolicyNumber: expLife.policyNo,
+        InsuranceCompany: expLife.productName,
+        DueDate: formatIndianDate(expLife.dueDate),
+        GraceDate: formatIndianDate(expLife.graceDate),
+        PremiumAmount: formatINR(expLife.premiumNumeric),
+        PaymentLink: expLife.renewalLink,
+      },
+    };
+  }
+
+  const expTerm = c.termPolicies.find((t) => isPolicyRecordExpired(t.expiryBucket, t.daysRemaining));
+  if (expTerm) {
+    return {
+      defaultTemplateId: 'term_expired',
+      policyOrClaimId: expTerm.policyNo,
+      variables: {
+        CustomerName: expTerm.customerName || c.name,
+        MobileNumber: baseMobile,
+        PolicyNumber: expTerm.policyNo,
+        InsuranceCompany: expTerm.insurer,
+        ExpiryDate: formatIndianDate(expTerm.dueDate),
+        DueDate: formatIndianDate(expTerm.dueDate),
+        PremiumAmount: formatINR(expTerm.premiumNumeric),
+      },
+    };
+  }
+
+  // 2. Otherwise use the first active policy's product-specific renewal template
+  if (c.motorPolicies[0]) {
+    const m = c.motorPolicies[0];
+    return {
+      defaultTemplateId: 'motor_renewal',
+      policyOrClaimId: m.policyNo,
+      variables: {
+        CustomerName: m.customerName || c.name,
+        MobileNumber: baseMobile,
+        VehicleNumber: m.registrationNo,
+        PolicyNumber: m.policyNo,
+        InsuranceCompany: m.insurer,
+        ExpiryDate: formatIndianDate(m.expiryDate),
+        PremiumAmount: formatINR(m.renewalPremiumNumeric),
+        PaymentLink: m.paymentLink,
+      },
+    };
+  }
+
+  if (c.healthPolicies[0]) {
+    const h = c.healthPolicies[0];
+    return {
+      defaultTemplateId: 'health_renewal',
+      policyOrClaimId: h.policyNo,
+      variables: {
+        CustomerName: h.customerName || c.name,
+        MobileNumber: baseMobile,
+        PolicyNumber: h.policyNo,
+        InsuranceCompany: h.company,
+        ExpiryDate: formatIndianDate(h.expiryDate || h.endDate),
+        PremiumAmount: formatINR(h.premiumNumeric),
+        PaymentLink: h.paymentLink,
+      },
+    };
+  }
+
+  if (c.lifePolicies[0]) {
+    const l = c.lifePolicies[0];
+    return {
+      defaultTemplateId: 'life_premium',
+      policyOrClaimId: l.policyNo,
+      variables: {
+        CustomerName: l.clientName || c.name,
+        MobileNumber: baseMobile,
+        PolicyNumber: l.policyNo,
+        InsuranceCompany: l.productName,
+        DueDate: formatIndianDate(l.dueDate),
+        GraceDate: formatIndianDate(l.graceDate),
+        PremiumAmount: formatINR(l.premiumNumeric),
+        PaymentLink: l.renewalLink,
+      },
+    };
+  }
+
+  if (c.termPolicies[0]) {
+    const t = c.termPolicies[0];
+    return {
+      defaultTemplateId: 'term_premium',
+      policyOrClaimId: t.policyNo,
+      variables: {
+        CustomerName: t.customerName || c.name,
+        MobileNumber: baseMobile,
+        PolicyNumber: t.policyNo,
+        InsuranceCompany: t.insurer,
+        ExpiryDate: formatIndianDate(t.dueDate),
+        DueDate: formatIndianDate(t.dueDate),
+        PremiumAmount: formatINR(t.premiumNumeric),
+      },
+    };
+  }
+
+  return {
+    defaultTemplateId: 'policy_expiry',
+    variables: {
+      CustomerName: c.name,
+      MobileNumber: baseMobile,
+    },
+  };
+}
 
 export const CustomersView: React.FC = () => {
   const {
@@ -198,6 +366,7 @@ export const CustomersView: React.FC = () => {
                 <tbody className="divide-y divide-neutral-100 text-sm">
                   {paginated.map((c) => {
                     const norm = normalizeIndianMobileNumber(c.mobile);
+                    const smartWa = getCustomerSmartWhatsApp(c);
                     return (
                       <tr key={c.customerId} className="hover:bg-[#F8FAF9] transition-colors">
                         <td className="py-3 px-4">
@@ -226,11 +395,9 @@ export const CustomersView: React.FC = () => {
                               mobile={c.mobile}
                               fallbackMobile={c.alternateMobile}
                               moduleLabel="Customer List"
-                              defaultTemplateId="policy_expiry"
-                              variables={{
-                                CustomerName: c.name,
-                                MobileNumber: norm.valid ? norm.display : c.mobile,
-                              }}
+                              defaultTemplateId={smartWa.defaultTemplateId}
+                              policyOrClaimId={smartWa.policyOrClaimId}
+                              variables={smartWa.variables}
                             />
                           </div>
                         </td>
@@ -275,6 +442,7 @@ export const CustomersView: React.FC = () => {
           <div className="lg:hidden space-y-3">
             {paginated.map((c) => {
               const norm = normalizeIndianMobileNumber(c.mobile);
+              const smartWa = getCustomerSmartWhatsApp(c);
               return (
                 <div
                   key={c.customerId}
@@ -325,7 +493,9 @@ export const CustomersView: React.FC = () => {
                     mobile={c.mobile}
                     fallbackMobile={c.alternateMobile}
                     moduleLabel="Customer List (Mobile)"
-                    defaultTemplateId="policy_expiry"
+                    defaultTemplateId={smartWa.defaultTemplateId}
+                    policyOrClaimId={smartWa.policyOrClaimId}
+                    variables={smartWa.variables}
                     size="md"
                     fullWidthOnMobile
                   />
@@ -390,6 +560,7 @@ const Customer360ProfileView: React.FC<{
 
   const normPrimary = normalizeIndianMobileNumber(customer.mobile);
   const normAlt = normalizeIndianMobileNumber(customer.alternateMobile);
+  const smartWa = useMemo(() => getCustomerSmartWhatsApp(customer), [customer]);
 
   return (
     <div className="space-y-5 pb-20 lg:pb-6">
@@ -431,7 +602,9 @@ const Customer360ProfileView: React.FC<{
                 mobile={customer.mobile}
                 fallbackMobile={customer.alternateMobile}
                 moduleLabel="Customer 360° Profile"
-                defaultTemplateId="policy_expiry"
+                defaultTemplateId={smartWa.defaultTemplateId}
+                policyOrClaimId={smartWa.policyOrClaimId}
+                variables={smartWa.variables}
                 size="lg"
                 fullWidthOnMobile
               />
@@ -452,6 +625,9 @@ const Customer360ProfileView: React.FC<{
                   customerName={customer.name}
                   mobile={customer.mobile}
                   moduleLabel="360 Primary Mobile"
+                  defaultTemplateId={smartWa.defaultTemplateId}
+                  policyOrClaimId={smartWa.policyOrClaimId}
+                  variables={smartWa.variables}
                   size="sm"
                 />
               )}
@@ -469,6 +645,9 @@ const Customer360ProfileView: React.FC<{
                   customerName={customer.name}
                   mobile={customer.alternateMobile}
                   moduleLabel="360 Alternate Mobile"
+                  defaultTemplateId={smartWa.defaultTemplateId}
+                  policyOrClaimId={smartWa.policyOrClaimId}
+                  variables={smartWa.variables}
                   size="sm"
                 />
               )}
@@ -589,7 +768,10 @@ const Customer360ProfileView: React.FC<{
                       mobile={m.customerMobile}
                       fallbackMobile={m.phone}
                       moduleLabel="360 Motor Policy"
-                      defaultTemplateId="motor_renewal"
+                      defaultTemplateId={getPolicyWhatsAppTemplateId(
+                        'motor',
+                        isPolicyRecordExpired(m.expiryBucket, m.daysRemaining)
+                      )}
                       policyOrClaimId={m.policyNo}
                       variables={{
                         CustomerName: m.customerName,
@@ -633,7 +815,10 @@ const Customer360ProfileView: React.FC<{
                       mobile={h.proposerMobile}
                       fallbackMobile={h.customerPhone}
                       moduleLabel="360 Health Policy"
-                      defaultTemplateId="health_renewal"
+                      defaultTemplateId={getPolicyWhatsAppTemplateId(
+                        'health',
+                        isPolicyRecordExpired(h.expiryBucket, h.daysRemaining)
+                      )}
                       policyOrClaimId={h.policyNo}
                       variables={{
                         CustomerName: h.customerName,
@@ -685,7 +870,12 @@ const Customer360ProfileView: React.FC<{
                       customerName={l.clientName}
                       mobile={l.clientContact}
                       moduleLabel="360 Life Policy"
-                      defaultTemplateId="life_premium"
+                      defaultTemplateId={getPolicyWhatsAppTemplateId(
+                        'life',
+                        l.paymentStatusLabel !== 'Paid' &&
+                          (isPolicyRecordExpired(l.dueBucket, l.daysToDueDate) ||
+                            l.paymentStatusLabel === 'Overdue')
+                      )}
                       policyOrClaimId={l.policyNo}
                       variables={{
                         CustomerName: l.clientName,
@@ -728,8 +918,19 @@ const Customer360ProfileView: React.FC<{
                       customerName={p.customerName}
                       mobile={p.mobile}
                       moduleLabel={`360 ${p.module} Policy`}
-                      defaultTemplateId="term_premium"
+                      defaultTemplateId={getPolicyWhatsAppTemplateId(
+                        p.module === 'term' ? 'term' : 'other',
+                        isPolicyRecordExpired(p.expiryBucket, p.daysRemaining)
+                      )}
                       policyOrClaimId={p.policyNo}
+                      variables={{
+                        CustomerName: p.customerName,
+                        PolicyNumber: p.policyNo,
+                        InsuranceCompany: p.insurer,
+                        ExpiryDate: formatIndianDate(p.dueDate),
+                        DueDate: formatIndianDate(p.dueDate),
+                        PremiumAmount: formatINR(p.premiumNumeric),
+                      }}
                     />
                   </div>
                 ))}
@@ -832,7 +1033,9 @@ const Customer360ProfileView: React.FC<{
           mobile={customer.mobile}
           fallbackMobile={customer.alternateMobile}
           moduleLabel="360 Floating Bar"
-          defaultTemplateId="policy_expiry"
+          defaultTemplateId={smartWa.defaultTemplateId}
+          policyOrClaimId={smartWa.policyOrClaimId}
+          variables={smartWa.variables}
           size="md"
           fullWidthOnMobile
         />

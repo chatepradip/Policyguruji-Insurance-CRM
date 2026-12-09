@@ -1,4 +1,26 @@
-import { MessageLanguage, MessageTemplateId, WhatsAppTemplate } from '../types/crm';
+import { ExpiryBucket, MessageLanguage, MessageTemplateId, WhatsAppTemplate } from '../types/crm';
+
+export function isPolicyRecordExpired(
+  bucket?: ExpiryBucket | null,
+  daysRemaining?: number | null
+): boolean {
+  if (bucket === 'expired') return true;
+  if (typeof daysRemaining === 'number' && Number.isFinite(daysRemaining) && daysRemaining < 0) {
+    return true;
+  }
+  return false;
+}
+
+export function getPolicyWhatsAppTemplateId(
+  policyType: 'motor' | 'health' | 'life' | 'term' | 'other',
+  expired: boolean
+): MessageTemplateId {
+  if (policyType === 'motor') return expired ? 'motor_expired' : 'motor_renewal';
+  if (policyType === 'health') return expired ? 'health_expired' : 'health_renewal';
+  if (policyType === 'life') return expired ? 'life_expired' : 'life_premium';
+  if (policyType === 'term') return expired ? 'term_expired' : 'term_premium';
+  return expired ? 'term_expired' : 'policy_expiry';
+}
 
 export interface NormalizedMobileResult {
   valid: boolean;
@@ -40,6 +62,16 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     },
   },
   {
+    id: 'motor_expired',
+    title: 'Motor Insurance EXPIRED — Urgent Renewal',
+    category: 'Motor',
+    body: {
+      en: '🚨 *URGENT: MOTOR INSURANCE EXPIRED!*\n\n🙏 Namaste *{{CustomerName}}*,\nYour vehicle insurance policy has *EXPIRED* on *{{ExpiryDate}}* and your vehicle is currently *UNINSURED*:\n\n🚘 *Vehicle No:* {{VehicleNumber}}\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n📅 *Expired On:* *{{ExpiryDate}}*\n💰 *Renewal Premium:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n⚠️ *Why renew IMMEDIATELY today?*\n• Driving without valid insurance attracts heavy *RTO challan (₹2,000–₹4,000)* & zero accident/theft cover.\n• Quick renewal helps complete easy *video inspection* & saves your *No-Claim Bonus (NCB)* before it lapses.\n\n📞 *CALL US IMMEDIATELY for instant policy activation:* *+91 7588191875*\n💬 Or reply *RENEW* right now for fastest support.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      hi: '🚨 *अति आवश्यक: मोटर इंश्योरेंस एक्सपायर हो चुका है!*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपके वाहन की मोटर बीमा पॉलिसी *{{ExpiryDate}}* को *समाप्त (Expire)* हो चुकी है और आपका वाहन अभी *बिना बीमा के* है:\n\n🚘 *वाहन नंबर:* {{VehicleNumber}}\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n📅 *समाप्ति तिथि:* *{{ExpiryDate}}*\n💰 *नवीनीकरण प्रीमियम:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n⚠️ *आज ही तुरंत रिन्यू क्यों करें?*\n• बिना वैध बीमा के वाहन चलाना गैर-कानूनी है (*₹2,000–₹4,000 RTO चालान*) और दुर्घटना/चोरी पर कोई क्लेम नहीं मिलेगा।\n• तुरंत रिन्यू करने से आसान *वीडियो इंस्पेक्शन* व आपका *नो-क्लेम बोनस (NCB)* बच सकता है।\n\n📞 *पॉलिसी तुरंत चालू करवाने के लिए अभी कॉल करें:* *+91 7588191875*\n💬 या तुरंत *RENEW* लिखकर रिप्लाई करें।\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      mr: '🚨 *अत्यंत महत्त्वाचे: तुमचा मोटार विमा एक्सपायर झाला आहे!*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या वाहनाची मोटार विमा पॉलिसी *{{ExpiryDate}}* रोजी *एक्सपायर (बंद)* झाली असून सध्या तुमच्या वाहनावर *विमा संरक्षण नाही*:\n\n🚘 *वाहन क्रमांक:* {{VehicleNumber}}\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n📅 *एक्सपायरी तारीख:* *{{ExpiryDate}}*\n💰 *अंदाजित प्रीमियम:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n⚠️ *आजच तात्काळ रिन्यू का करावे?*\n• विम्याशिवाय वाहन चालवणे कायदेशीर गुन्हा आहे (*₹2,000 ते ₹4,000 RTO दंड*) व अपघात/चोरी झाल्यास क्लेम मिळणार नाही.\n• वेळेत रिन्यू केल्यास सोपी *व्हिडिओ तपासणी* व तुमचा *नो-क्लेम बोनस (NCB)* वाचवता येतो.\n\n📞 *पॉलिसी तात्काळ चालू करण्यासाठी आत्ताच कॉल करा:* *+91 7588191875*\n💬 किंवा लगेच *RENEW* असा मेसेज पाठवा.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+    },
+  },
+  {
     id: 'health_renewal',
     title: 'Health Insurance Renewal Reminder',
     category: 'Health',
@@ -47,6 +79,16 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
       en: '🏥 *HEALTH INSURANCE RENEWAL REMINDER*\n\n🙏 Namaste *{{CustomerName}}*,\nYour family\'s health protection policy is due for renewal:\n\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n📅 *Expiry Date:* *{{ExpiryDate}}*\n💰 *Renewal Premium:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n💚 *Why renew on time?*\n• Uninterrupted *Cashless Hospitalization* cover\n• Preserves *Waiting Period* credits & *No-Claim Bonus*\n\n📞 For instant renewal assistance, reply here or call *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
       hi: '🏥 *हेल्थ इंश्योरेंस रिन्यूअल रिमाइंडर*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपके परिवार की स्वास्थ्य बीमा पॉलिसी के नवीनीकरण की तिथि निकट है:\n\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n📅 *समाप्ति तिथि:* *{{ExpiryDate}}*\n💰 *नवीनीकरण प्रीमियम:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n💚 *समय पर रिन्यू करने के लाभ:*\n• निरंतर *कैशलेस हॉस्पिटलाइजेशन* सुरक्षा\n• *वेटिंग पीरियड* व *नो-क्लेम बोनस* सुरक्षित\n\n📞 तुरंत सहायता हेतु रिप्लाई करें या कॉल करें: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
       mr: '🏥 *आरोग्य विमा नूतनीकरण स्मरणपत्र*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या कुटुंबाच्या आरोग्य विमा पॉलिसीच्या नूतनीकरणाची तारीख जवळ आली आहे:\n\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n📅 *अंतिम तारीख:* *{{ExpiryDate}}*\n💰 *नूतनीकरण प्रीमियम:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n💚 *वेळेवर नूतनीकरण का आवश्यक आहे?*\n• अखंडित *कॅशलेस हॉस्पिटलायझेशन* संरक्षण\n• *वेटिंग पिरियड* व *नो-क्लेम बोनस* अबाधित राहतो\n\n📞 त्वरित मदतीसाठी येथे मेसेज करा किंवा कॉल करा: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+    },
+  },
+  {
+    id: 'health_expired',
+    title: 'Health Insurance EXPIRED — Urgent Grace Revival',
+    category: 'Health',
+    body: {
+      en: '🚨 *URGENT: HEALTH INSURANCE EXPIRED!*\n\n🙏 Namaste *{{CustomerName}}*,\nYour family\'s Health Insurance policy *EXPIRED* on *{{ExpiryDate}}*:\n\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n📅 *Expired On:* *{{ExpiryDate}}*\n💰 *Renewal Premium:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n⚠️ *CRITICAL ALERT FOR YOUR FAMILY:*\n• *Cashless Hospitalization & Medical Claim cover is currently INACTIVE* during the expired/grace period.\n• Renew *IMMEDIATELY within the Grace Period* to save your earned *Waiting Period credits & No-Claim Bonus* — once grace ends, the policy lapses permanently!\n\n📞 *Please CALL US IMMEDIATELY today to restore cover:* *+91 7588191875*\n💬 Or reply *RENEW* right now for priority assistance.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      hi: '🚨 *अति आवश्यक: आपकी हेल्थ इंश्योरेंस पॉलिसी एक्सपायर हो चुकी है!*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपके परिवार की स्वास्थ्य बीमा पॉलिसी *{{ExpiryDate}}* को *समाप्त (Expire)* हो चुकी है:\n\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n📅 *समाप्ति तिथि:* *{{ExpiryDate}}*\n💰 *नवीनीकरण प्रीमियम:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n⚠️ *कृपया तुरंत ध्यान दें:*\n• पॉलिसी एक्सपायर होने के कारण *कैशलेस हॉस्पिटलाइजेशन और क्लेम सुरक्षा अभी बंद* है।\n• *ग्रेस पीरियड (Grace Period)* खत्म होने से पहले तुरंत रिन्यू करें ताकि आपका *वेटिंग पीरियड व नो-क्लेम बोनस* सुरक्षित रह सके — देरी होने पर पॉलिसी स्थायी रूप से बंद हो सकती है!\n\n📞 *परिवार का हेल्थ कवर आज ही पुनः चालू करने हेतु तुरंत कॉल करें:* *+91 7588191875*\n💬 या तुरंत *RENEW* लिखकर रिप्लाई करें।\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      mr: '🚨 *अत्यंत महत्त्वाचे: तुमची आरोग्य विमा पॉलिसी एक्सपायर झाली आहे!*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या कुटुंबाची आरोग्य विमा पॉलिसी *{{ExpiryDate}}* रोजी *एक्सपायर (बंद)* झाली आहे:\n\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n📅 *एक्सपायरी तारीख:* *{{ExpiryDate}}*\n💰 *नूतनीकरण प्रीमियम:* *{{PremiumAmount}}*\n{{PaymentLink}}\n\n⚠️ *कृपया तात्काळ लक्ष द्या:*\n• पॉलिसी एक्सपायर झाल्यामुळे *कॅशलेस हॉस्पिटलायझेशन व मेडिकल क्लेम संरक्षण सध्या बंद* आहे.\n• *ग्रेस पिरियड (Grace Period)* संपण्यापूर्वी आजच रिन्यू केल्यास तुमचे *वेटिंग पिरियड क्रेडिट्स आणि नो-क्लेम बोनस* वाचतील — उशीर झाल्यास पॉलिसी कायमची बंद होऊन नवीन पॉलिसी घ्यावी लागू शकते!\n\n📞 *कुटुंबाचे आरोग्य संरक्षण आजच पुन्हा सुरू करण्यासाठी आत्ताच कॉल करा:* *+91 7588191875*\n💬 किंवा लगेच *RENEW* असा रिप्लाय द्या.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
     },
   },
   {
@@ -60,6 +102,16 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     },
   },
   {
+    id: 'life_expired',
+    title: 'Life Insurance OVERDUE / Lapsed — Urgent Revival',
+    category: 'Life',
+    body: {
+      en: '🚨 *URGENT: LIFE INSURANCE PREMIUM OVERDUE / LAPSE ALERT!*\n\n🙏 Namaste *{{CustomerName}}*,\nYour Life Insurance premium due on *{{DueDate}}* is *OVERDUE* and your policy is at risk of lapsing / has lapsed:\n\n📄 *Policy No:* {{PolicyNumber}}\n💰 *Overdue Premium:* *{{PremiumAmount}}*\n📅 *Due Date:* *{{DueDate}}*\n⏳ *Grace Date:* *{{GraceDate}}*\n{{PaymentLink}}\n\n⚠️ *Why act IMMEDIATELY?*\n• Unpaid overdue premiums can *stop your Life Risk Cover & Bonus accumulation*.\n• Delay past grace period may attract *late interest, medical tests, or revival formalities*.\n\n📞 *CALL US IMMEDIATELY for quick payment / revival help:* *+91 7588191875*\n💬 Or reply *CALL ME* and we will assist you right away.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      hi: '🚨 *अति आवश्यक: जीवन बीमा प्रीमियम बकाया (Overdue / Lapse Alert)!*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपकी जीवन बीमा पॉलिसी का *{{DueDate}}* को देय प्रीमियम *बकाया (Overdue)* है और पॉलिसी *बंद / लैप्स* होने की स्थिति में है:\n\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n💰 *बकाया प्रीमियम:* *{{PremiumAmount}}*\n📅 *देय तिथि (Due Date):* *{{DueDate}}*\n⏳ *ग्रेस तिथि (Grace Date):* *{{GraceDate}}*\n{{PaymentLink}}\n\n⚠️ *तुरंत भुगतान क्यों ज़रूरी है?*\n• समय पर भुगतान न होने से *जीवन सुरक्षा (Risk Cover) व बोनस लाभ* प्रभावित हो सकते हैं।\n• अधिक देरी होने पर *लेट फीस, मेडिकल जांच व पॉलिसी रिवाइवल* की प्रक्रिया लग सकती है।\n\n📞 *पॉलिसी तुरंत पुनः सक्रिय करने हेतु अभी कॉल करें:* *+91 7588191875*\n💬 या तुरंत *CALL ME* लिखकर भेजें।\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      mr: '🚨 *अत्यंत महत्त्वाचे: जीवन विमा प्रीमियम थकीत / पॉलिसी लॅप्स अलर्ट!*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या जीवन विमा पॉलिसीचा *{{DueDate}}* चा प्रीमियम *थकीत (Overdue)* असून पॉलिसी *बंद / लॅप्स* होण्याच्या स्थितीत आहे:\n\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n💰 *थकीत प्रीमियम:* *{{PremiumAmount}}*\n📅 *देय तारीख (Due Date):* *{{DueDate}}*\n⏳ *ग्रेस तारीख (Grace Date):* *{{GraceDate}}*\n{{PaymentLink}}\n\n⚠️ *तात्काळ भरणा का आवश्यक आहे?*\n• प्रीमियम थकीत राहिल्यास तुमचे *जीवन संरक्षण (Risk Cover) व बोनस लाभ* बंद होऊ शकतात.\n• अधिक उशीर झाल्यास *लेट फी, मेडिकल तपासणी व पॉलिसी रिवायव्हल* प्रक्रिया लागू शकते.\n\n📞 *पॉलिसी आजच पुन्हा सक्रिय करण्यासाठी आत्ताच कॉल करा:* *+91 7588191875*\n💬 किंवा लगेच *CALL ME* असा रिप्लाय द्या.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+    },
+  },
+  {
     id: 'term_premium',
     title: 'Term Insurance Premium Reminder',
     category: 'Term',
@@ -67,6 +119,16 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
       en: '🔒 *TERM INSURANCE PREMIUM REMINDER*\n\n🙏 Namaste *{{CustomerName}}*,\nYour Term Life protection policy premium is due soon:\n\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n💰 *Premium Amount:* *{{PremiumAmount}}*\n📅 *Due Date:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n👨‍👩‍👧‍👦 Keep your family\'s financial safety net *active without any break*.\n\n📞 Call *+91 7588191875* for quick assistance.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
       hi: '🔒 *टर्म इंश्योरेंस प्रीमियम रिमाइंडर*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपकी टर्म इंश्योरेंस पॉलिसी का प्रीमियम भुगतान देय है:\n\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n💰 *प्रीमियम राशि:* *{{PremiumAmount}}*\n📅 *देय तिथि:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n👨‍👩‍👧‍👦 अपने परिवार का आर्थिक सुरक्षा कवच *बिना किसी रुकावट के सुरक्षित रखें*।\n\n📞 सहायता के लिए कॉल करें: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
       mr: '🔒 *टर्म इन्शुरन्स प्रीमियम स्मरणपत्र*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या टर्म इन्शुरन्स पॉलिसीचा प्रीमियम भरण्याची तारीख जवळ आली आहे:\n\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n💰 *प्रीमियम रक्कम:* *{{PremiumAmount}}*\n📅 *देय तारीख:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n👨‍👩‍👧‍👦 तुमच्या कुटुंबाचे आर्थिक सुरक्षा कवच *अबाधित ठेवण्यासाठी* वेळेवर प्रीमियम भरा.\n\n📞 मदतीसाठी कॉल करा: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+    },
+  },
+  {
+    id: 'term_expired',
+    title: 'Term Insurance EXPIRED / Overdue — Urgent Revival',
+    category: 'Term',
+    body: {
+      en: '🚨 *URGENT: TERM INSURANCE PREMIUM OVERDUE / EXPIRED!*\n\n🙏 Namaste *{{CustomerName}}*,\nYour Term Life Insurance policy premium due on *{{ExpiryDate}}* is *OVERDUE*:\n\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n💰 *Overdue Premium:* *{{PremiumAmount}}*\n📅 *Due / Expiry Date:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n⚠️ *Don\'t risk your family\'s high-value Term Cover!* Renew immediately to avoid policy lapse, higher age-based premiums, or fresh medical tests.\n\n📞 *CALL US IMMEDIATELY to reactivate:* *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      hi: '🚨 *अति आवश्यक: टर्म इंश्योरेंस प्रीमियम बकाया / एक्सपायर अलर्ट!*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपकी टर्म इंश्योरेंस पॉलिसी का *{{ExpiryDate}}* को देय प्रीमियम *बकाया (Overdue)* है:\n\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n💰 *बकाया प्रीमियम:* *{{PremiumAmount}}*\n📅 *देय तिथि:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n⚠️ *अपने परिवार का महत्वपूर्ण टर्म सुरक्षा कवच बंद न होने दें!* पॉलिसी लैप्स व दोबारा मेडिकल जांच से बचने के लिए आज ही भुगतान करें।\n\n📞 *तुरंत सहायता हेतु अभी कॉल करें:* *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      mr: '🚨 *अत्यंत महत्त्वाचे: टर्म इन्शुरन्स पॉलिसी थकीत / एक्सपायर अलर्ट!*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या टर्म इन्शुरन्स पॉलिसीचा *{{ExpiryDate}}* चा प्रीमियम *थकीत (Overdue)* आहे:\n\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n💰 *थकीत प्रीमियम:* *{{PremiumAmount}}*\n📅 *देय तारीख:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n⚠️ *तुमच्या कुटुंबाचे महत्त्वाचे टर्म संरक्षण बंद होऊ देऊ नका!* पॉलिसी लॅप्स होणे व पुन्हा मेडिकल तपासणी टाळण्यासाठी आजच भरणा करा.\n\n📞 *तात्काळ मदतीसाठी आत्ताच कॉल करा:* *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
     },
   },
   {

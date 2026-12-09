@@ -40,6 +40,7 @@ import {
 } from '../utils/formatters';
 import { CommunicationButtons } from '../components/CommunicationButtons';
 import { SheetConnectionWizard } from '../components/SheetConnectionWizard';
+import { getPolicyWhatsAppTemplateId } from '../utils/communication';
 
 const CHART_COLORS = ['#064E3B', '#059669', '#10B981', '#0A0F0D', '#0D9488', '#D97706', '#2563EB'];
 
@@ -863,13 +864,14 @@ export const DashboardView: React.FC = () => {
                     mobile={item.mobile}
                     fallbackMobile={item.fallbackMobile}
                     moduleLabel={`Dashboard ${item.type} Renewal`}
-                    defaultTemplateId={
+                    defaultTemplateId={getPolicyWhatsAppTemplateId(
                       item.type === 'Motor'
-                        ? 'motor_renewal'
+                        ? 'motor'
                         : item.type === 'Health'
-                        ? 'health_renewal'
-                        : 'life_premium'
-                    }
+                        ? 'health'
+                        : 'life',
+                      item.days !== null && item.days < 0
+                    )}
                     policyOrClaimId={item.policyNo}
                     variables={{
                       CustomerName: item.customerName,
