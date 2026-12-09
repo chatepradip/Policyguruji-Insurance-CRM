@@ -1,25 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BellRing, Check, Clock, Phone, Send, X } from 'lucide-react';
+import { BellRing, Check, Clock, Phone, Send, VolumeX, X } from 'lucide-react';
 import { useCRM } from '../context/CRMContext';
 import { LeadRecord } from '../types/crm';
 import {
   buildSelfWhatsAppReminderText,
   formatCallbackTime12h,
   getMinutesUntilCallback,
-  playReminderChime,
   shouldTriggerFiveMinuteAlert,
+  startRepeatingAlarmRingtone,
+  stopRepeatingAlarmRingtone,
   triggerMobileNotification,
 } from '../utils/leadReminders';
 import { openCustomerDialer, openCustomerWhatsApp } from '../utils/communication';
 import { formatIndianDate } from '../utils/formatters';
+import { syncLeadAlarmsToServer } from '../services/pushNotifications';
 
 /**
  * Global background watcher mounted at app root.
- * Checks all scheduled Lead callbacks every 15 seconds and triggers a 5-minute advance
- * mobile notification, audible chime + vibration, and interactive Call/WhatsApp alert popup.
+ * 1) Automatically syncs all scheduled Lead callbacks to the Hostinger background Web Push server
+ *    so 5-minute mobile notifications ring even when the app is completely closed & phone is locked.
+ * 2) When the app is open (or opened by tapping a background push notification), triggers a
+ *    repeating alarm-clock ringtone + vibration + interactive Call/WhatsApp alert popup.
  */
 export const LeadReminderWatcher: React.FC = () => {
   const {
+    isSignedIn,
     leads,
     mappings,
     businessProfile,
@@ -31,10 +36,80 @@ export const LeadReminderWatcher: React.FC = () => {
   } = useCRM();
 
   const [activeAlertLeads, setActiveAlertLeads] = useState<LeadRecord[]>([]);
+  const [isRinging, setIsRinging] = useState(false);
 
   const alertedKeysRef = useRef<Set<string>>(new Set());
   const snoozedUntilRef = useRef<Record<string, number>>({});
+  const pendingAlarmLeadIdRef = useRef<string | null>(null);
 
+  // Auto-sync scheduled Lead callbacks to Hostinger server for closed-app Web Push alarms
+  useEffect(() => {
+    if (!isSignedIn) return;
+    const syncTimer = window.setTimeout(() => {
+      syncLeadAlarmsToServer(leads).catch(() => {});
+    }, 800);
+    return () => window.clearTimeout(syncTimer);
+  }, [isSignedIn, leads]);
+
+  // Handle deep-link from tapped closed-app push notification (/?section=leads&alarmLead=...)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const sectionParam = params.get('section');
+    const alarmLeadParam = params.get('alarmLead');
+    if (sectionParam === 'leads') {
+      setActiveSection('leads');
+    }
+    if (alarmLeadParam) {
+      pendingAlarmLeadIdRef.current = alarmLeadParam;
+    }
+    if (sectionParam || alarmLeadParam) {
+      params.delete('section');
+      params.delete('alarmLead');
+      params.delete('autoCall');
+      const nextSearch = params.toString();
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [setActiveSection]);
+
+  // Listen for Service Worker messages when notification is tapped while app is in background
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const onSwMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; leadId?: string } | null;
+      if (data?.type === 'POLICYGURUJI_OPEN_LEAD_ALARM') {
+        setActiveSection('leads');
+        if (data.leadId) {
+          pendingAlarmLeadIdRef.current = data.leadId;
+          const match = leads.find((l) => l.id === data.leadId || l.leadId === data.leadId);
+          if (match) {
+            setActiveAlertLeads((prev) => [match, ...prev.filter((p) => p.id !== match.id)]);
+            startRepeatingAlarmRingtone();
+            setIsRinging(true);
+            pendingAlarmLeadIdRef.current = null;
+          }
+        }
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', onSwMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onSwMessage);
+  }, [leads, setActiveSection]);
+
+  // Once leads finish loading from IndexedDB / Google Sheets, open any pending deep-linked alarm lead
+  useEffect(() => {
+    const pendingId = pendingAlarmLeadIdRef.current;
+    if (!pendingId || leads.length === 0) return;
+    const match = leads.find((l) => l.id === pendingId || l.leadId === pendingId);
+    if (match) {
+      pendingAlarmLeadIdRef.current = null;
+      setActiveAlertLeads((prev) => [match, ...prev.filter((p) => p.id !== match.id)]);
+      startRepeatingAlarmRingtone();
+      setIsRinging(true);
+    }
+  }, [leads]);
+
+  // Local 15-second foreground check
   useEffect(() => {
     const checkReminders = () => {
       const nowMs = Date.now();
@@ -56,7 +131,8 @@ export const LeadReminderWatcher: React.FC = () => {
       }
 
       if (newlyTriggered.length > 0) {
-        playReminderChime();
+        startRepeatingAlarmRingtone();
+        setIsRinging(true);
         newlyTriggered.forEach((lead) => {
           triggerMobileNotification(lead).catch(() => {});
         });
@@ -72,12 +148,29 @@ export const LeadReminderWatcher: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [leads]);
 
+  // Stop alarm tone cleanly when all alerts are dismissed or component unmounts
+  useEffect(() => {
+    if (activeAlertLeads.length === 0) {
+      stopRepeatingAlarmRingtone();
+      setIsRinging(false);
+    }
+    return () => {
+      stopRepeatingAlarmRingtone();
+    };
+  }, [activeAlertLeads.length]);
+
   if (activeAlertLeads.length === 0) return null;
 
   const currentLead = activeAlertLeads[0];
   const minsLeft = getMinutesUntilCallback(currentLead.callbackTimestamp);
 
+  const silenceAlarm = () => {
+    stopRepeatingAlarmRingtone();
+    setIsRinging(false);
+  };
+
   const dismissLead = (leadId: string) => {
+    silenceAlarm();
     setActiveAlertLeads((prev) => prev.filter((l) => l.id !== leadId));
   };
 
@@ -90,6 +183,7 @@ export const LeadReminderWatcher: React.FC = () => {
   };
 
   const handleCallLead = (lead: LeadRecord) => {
+    silenceAlarm();
     const contact = lead.mobileNumber || lead.alternateMobile;
     const res = openCustomerDialer(contact);
     if (!res.ok) {
@@ -106,6 +200,7 @@ export const LeadReminderWatcher: React.FC = () => {
   };
 
   const handleWhatsAppCustomer = (lead: LeadRecord) => {
+    silenceAlarm();
     const contact = lead.mobileNumber || lead.alternateMobile;
     openWhatsAppComposer({
       customerName: lead.customerName,
@@ -126,6 +221,7 @@ export const LeadReminderWatcher: React.FC = () => {
   };
 
   const handleWhatsAppSelf = (lead: LeadRecord) => {
+    silenceAlarm();
     const msg = buildSelfWhatsAppReminderText(lead);
     const res = openCustomerWhatsApp(businessProfile.phone, msg);
     if (!res.ok) {
@@ -156,11 +252,11 @@ export const LeadReminderWatcher: React.FC = () => {
         {/* Alert Header */}
         <div className="px-4 py-3 bg-gradient-to-r from-[#064E3B] to-[#059669] text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <BellRing className="w-5 h-5 text-emerald-200 shrink-0" />
+            <BellRing className={`w-5 h-5 text-emerald-200 shrink-0 ${isRinging ? 'animate-bounce' : ''}`} />
             <div className="min-w-0">
               <div className="font-display font-bold text-sm truncate">
                 {minsLeft !== null && minsLeft > 0
-                  ? `${minsLeft} मिनिटांत कॉल रिमाइंडर!`
+                  ? `${minsLeft} मिनिटांत कॉल अलार्म!`
                   : 'कॉल करण्याची वेळ झाली आहे!'}
               </div>
               <div className="text-[11px] text-emerald-100 tabular-nums">
@@ -170,14 +266,27 @@ export const LeadReminderWatcher: React.FC = () => {
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => dismissLead(currentLead.id)}
-            className="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center shrink-0"
-            aria-label="Dismiss reminder"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            {isRinging && (
+              <button
+                type="button"
+                onClick={silenceAlarm}
+                className="h-8 px-2.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-[#0A0F0D] text-[11px] font-bold inline-flex items-center gap-1"
+                title="Stop alarm ringtone"
+              >
+                <VolumeX className="w-3.5 h-3.5" />
+                <span>Stop</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => dismissLead(currentLead.id)}
+              className="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center shrink-0"
+              aria-label="Dismiss reminder"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Alert Body */}

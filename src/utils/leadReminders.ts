@@ -55,12 +55,12 @@ export function shouldTriggerFiveMinuteAlert(
 }
 
 /**
- * Plays a clear 3-note chime via Web Audio API and vibrates Android devices.
+ * Plays an urgent alarm-clock style double-ring tone + strong vibration on Android.
  */
-export function playReminderChime(): void {
+export function playAlarmRingPulse(): void {
   try {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      navigator.vibrate([260, 120, 260, 120, 380]);
+      navigator.vibrate([400, 150, 400, 150, 600]);
     }
   } catch {
     // ignore unsupported vibration
@@ -73,30 +73,85 @@ export function playReminderChime(): void {
     if (!AudioCtx) return;
 
     const ctx = new AudioCtx();
-    const notes = [659.25, 783.99, 1046.5]; // E5 -> G5 -> C6 pleasant alert triad
     const startAt = ctx.currentTime;
+    // Urgent alarm-clock style repeating notes (A5 -> C#6 -> E6 -> A5 -> C#6 -> E6)
+    const pattern = [
+      { freq: 880, offset: 0.0, dur: 0.14 },
+      { freq: 1108.73, offset: 0.16, dur: 0.14 },
+      { freq: 1318.51, offset: 0.32, dur: 0.22 },
+      { freq: 880, offset: 0.68, dur: 0.14 },
+      { freq: 1108.73, offset: 0.84, dur: 0.14 },
+      { freq: 1318.51, offset: 1.0, dur: 0.28 },
+    ];
 
-    notes.forEach((freq, idx) => {
+    pattern.forEach(({ freq, offset, dur }) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, startAt + idx * 0.18);
-      gain.gain.setValueAtTime(0.001, startAt + idx * 0.18);
-      gain.gain.exponentialRampToValueAtTime(0.24, startAt + idx * 0.18 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, startAt + idx * 0.18 + 0.34);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, startAt + offset);
+      gain.gain.setValueAtTime(0.001, startAt + offset);
+      gain.gain.exponentialRampToValueAtTime(0.35, startAt + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, startAt + offset + dur);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(startAt + idx * 0.18);
-      osc.stop(startAt + idx * 0.18 + 0.36);
+      osc.start(startAt + offset);
+      osc.stop(startAt + offset + dur + 0.02);
     });
 
     window.setTimeout(() => {
       ctx.close().catch(() => {});
-    }, 1200);
+    }, 1600);
   } catch {
     // Autoplay policy may block audio until first user gesture
   }
+}
+
+let activeAlarmTimer: number | null = null;
+let activeAlarmStopTimeout: number | null = null;
+
+/**
+ * Starts a repeating alarm ringtone (rings every 2.8 seconds up to 60 seconds)
+ * until stopRepeatingAlarmRingtone() is called.
+ */
+export function startRepeatingAlarmRingtone(): void {
+  stopRepeatingAlarmRingtone();
+  playAlarmRingPulse();
+  activeAlarmTimer = window.setInterval(() => {
+    playAlarmRingPulse();
+  }, 2800);
+  // Safety auto-stop after 60 seconds so it never drains battery infinitely
+  activeAlarmStopTimeout = window.setTimeout(() => {
+    stopRepeatingAlarmRingtone();
+  }, 60_000);
+}
+
+/**
+ * Immediately silences any active repeating alarm ringtone and vibration.
+ */
+export function stopRepeatingAlarmRingtone(): void {
+  if (activeAlarmTimer !== null) {
+    window.clearInterval(activeAlarmTimer);
+    activeAlarmTimer = null;
+  }
+  if (activeAlarmStopTimeout !== null) {
+    window.clearTimeout(activeAlarmStopTimeout);
+    activeAlarmStopTimeout = null;
+  }
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(0);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Plays a clear 3-note chime via Web Audio API and vibrates Android devices.
+ */
+export function playReminderChime(): void {
+  playAlarmRingPulse();
 }
 
 /**

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   BellRing,
@@ -10,6 +10,7 @@ import {
   HeartPulse,
   Kanban,
   List,
+  Loader2,
   NotebookPen,
   Plus,
   RefreshCw,
@@ -41,9 +42,14 @@ import {
   formatCallbackTime12h,
   getMinutesUntilCallback,
   playReminderChime,
-  requestLeadNotificationPermission,
 } from '../utils/leadReminders';
 import { openCustomerWhatsApp } from '../utils/communication';
+import {
+  enableBackgroundPushAlarms,
+  getBackgroundPushStatus,
+  sendTestBackgroundAlarm,
+  syncLeadAlarmsToServer,
+} from '../services/pushNotifications';
 
 type ProductFilter = 'all' | 'Motor Insurance' | 'Health Insurance' | 'Life Insurance' | 'Mutual Fund' | 'other';
 type StageFilter = 'all' | 'callbacks_today' | LeadStage;
@@ -121,12 +127,27 @@ export const LeadsView: React.FC = () => {
   const [showAddForm, setShowAddForm] = useState(!isSheetConnected || leads.length === 0);
   const [showSheetMapper, setShowSheetMapper] = useState(false);
 
-  // Mobile Notification Permission State
+  // Mobile Notification & Closed-App Background Push Alarm State
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window
       ? Notification.permission
       : 'unsupported'
   );
+  const [bgPushActive, setBgPushActive] = useState(false);
+  const [enablingPush, setEnablingPush] = useState(false);
+  const [testingBgPush, setTestingBgPush] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getBackgroundPushStatus().then((status) => {
+      if (!active) return;
+      setNotifPermission(status.permission);
+      setBgPushActive(status.subscribed);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isSignedIn]);
 
   // New Lead Form State
   const [customerName, setCustomerName] = useState('');
@@ -243,15 +264,55 @@ export const LeadsView: React.FC = () => {
   }, [productFilteredLeads, stageFilter, search, todayCutoffMs]);
 
   const handleEnableNotifications = async () => {
-    const res = await requestLeadNotificationPermission();
-    setNotifPermission(res);
+    setEnablingPush(true);
     playReminderChime();
-    if (res === 'granted') {
-      pushToast('success', '5-मिनिटे अगोदरचे मोबाईल नोटिफिकेशन आणि अलर्ट साउंड चालू झाले!');
-    } else if (res === 'denied') {
-      pushToast('error', 'ब्राउझर सेटिंगमधून Notifications Allow करा (किंवा Calendar .ics अलार्म वापरा).');
+    const res = await enableBackgroundPushAlarms();
+    setNotifPermission(res.permission);
+    setBgPushActive(res.backgroundActive);
+
+    if (res.backgroundActive) {
+      const syncRes = await syncLeadAlarmsToServer(leads);
+      pushToast(
+        'success',
+        `बॅकग्राउंड 5-मिनिट मोबाईल अलार्म सुरू झाले! (${syncRes.syncedCount} शेड्यूल कॉल सिंक झाले — ॲप बंद असतानाही अलार्म वाजेल)`
+      );
+    } else if (res.ok) {
+      pushToast(
+        'info',
+        res.error || '5-मिनिटे मोबाईल अलर्ट सुरू झाले! ॲप बंद असताना अलार्मसाठी Home Screen वर Install करा.'
+      );
     } else {
-      pushToast('info', 'In-app 5-minute chime alert active. Add .ics Calendar Alarm for lock-screen alerts.');
+      pushToast(
+        'error',
+        res.error || 'ब्राउझर सेटिंगमधून Notifications Allow करा.'
+      );
+    }
+    setEnablingPush(false);
+  };
+
+  const handleTestBackgroundAlarm = async () => {
+    setTestingBgPush(true);
+    let ready = bgPushActive;
+    if (!ready) {
+      const reg = await enableBackgroundPushAlarms();
+      setNotifPermission(reg.permission);
+      setBgPushActive(reg.backgroundActive);
+      ready = reg.backgroundActive;
+      if (!ready) {
+        setTestingBgPush(false);
+        pushToast('error', reg.error || 'आधी 5-Min Background Alarm सुरू करा.');
+        return;
+      }
+    }
+    const res = await sendTestBackgroundAlarm(10);
+    setTestingBgPush(false);
+    if (res.ok) {
+      pushToast(
+        'success',
+        '10 सेकंदांत अलार्म येईल! आता ॲप बंद करून फोन लॉक करा आणि नोटिफिकेशन तपासा.'
+      );
+    } else {
+      pushToast('error', res.error || 'Test background alarm पाठवता आला नाही.');
     }
   };
 
@@ -515,20 +576,27 @@ export const LeadsView: React.FC = () => {
 
             <button
               type="button"
+              disabled={enablingPush}
               onClick={handleEnableNotifications}
-              className={`h-10 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border ${
-                notifPermission === 'granted'
+              className={`h-10 px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap border disabled:opacity-60 ${
+                bgPushActive
                   ? 'bg-white text-[#064E3B] border-white'
                   : 'bg-amber-400 text-[#0A0F0D] border-amber-300 hover:bg-amber-300'
               }`}
             >
-              {notifPermission === 'granted' ? (
+              {enablingPush ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : bgPushActive ? (
                 <BellRing className="w-4 h-4 text-[#059669]" />
               ) : (
                 <Bell className="w-4 h-4" />
               )}
               <span>
-                {notifPermission === 'granted' ? '5-Min Alert ON' : 'Enable 5-Min Mobile Alert'}
+                {bgPushActive
+                  ? 'Background Alarm ON'
+                  : notifPermission === 'granted'
+                  ? 'Activate Closed-App Alarm'
+                  : 'Enable 5-Min Background Alarm'}
               </span>
             </button>
           </div>
@@ -554,23 +622,38 @@ export const LeadsView: React.FC = () => {
         </div>
       )}
 
-      {/* 5-Minute Alert & Calendar Alarm Strip */}
-      <div className="rounded-2xl bg-white border border-neutral-200 p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      {/* 5-Minute Closed-App Background Alarm Strip */}
+      <div className="rounded-2xl bg-white border border-neutral-200 p-4 space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center shrink-0">
               <BellRing className="w-4 h-4" />
             </div>
             <div>
               <div className="font-display font-bold text-xs sm:text-sm text-[#0A0F0D]">
-                5 मिनिटे अगोदर मोबाईल अलर्ट + Phone Calendar Alarm + 1-Tap WhatsApp
+                5 मिनिटे अगोदर बॅकग्राउंड मोबाईल अलार्म (ॲप बंद असतानाही!)
               </div>
               <p className="text-[11px] sm:text-xs text-neutral-500">
-                App उघडे असताना 5 मिनिटे आधी साउंड + व्हायब्रेशन अलर्ट वाजतो. फोन लॉक असतानाही अलार्मसाठी प्रत्येक लीडवरील 5-Min Alarm (.ics) बटन वापरा.
+                {bgPushActive
+                  ? 'बॅकग्राउंड पुश अलार्म चालू आहे — कॉलच्या 5 मिनिटे व 2 मिनिटे आधी लॉक स्क्रीनवर साउंड + व्हायब्रेशन नोटिफिकेशन येईल. टॅप करताच संबंधित ग्राहकाचा टास्क उघडेल.'
+                  : 'वरील "Enable 5-Min Background Alarm" वर एकदा टॅप करा म्हणजे ॲप बंद असले तरी कॉलच्या 5 मिनिटे आधी मोबाईलवर अलार्म नोटिफिकेशन वाजेल.'}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={testingBgPush}
+              onClick={handleTestBackgroundAlarm}
+              className="h-9 px-3 rounded-xl bg-[#064E3B] hover:bg-[#053F30] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              {testingBgPush ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <BellRing className="w-3.5 h-3.5 text-emerald-300" />
+              )}
+              <span>Test 10s Locked Alarm</span>
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -591,6 +674,9 @@ export const LeadsView: React.FC = () => {
             </button>
           </div>
         </div>
+        <p className="text-[11px] text-neutral-500 border-t border-neutral-100 pt-2">
+          💡 <strong>Alarm Ringtone टीप:</strong> पहिले नोटिफिकेशन आल्यावर त्यावर लाँग-प्रेस करून Android च्या <strong>Notification Sound</strong> मध्ये मोठी Alarm Ringtone सेट करा, म्हणजे साध्या अलार्मसारखा मोठा आवाज येईल.
+        </p>
       </div>
 
       {/* Add New Lead Form (Auto-Creates Google Sheet if Missing & Saves Row!) */}
