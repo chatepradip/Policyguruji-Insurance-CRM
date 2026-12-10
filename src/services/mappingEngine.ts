@@ -1240,3 +1240,101 @@ export function createDefaultMappings(): Record<SheetModuleKey, SheetMappingConf
   }
   return result;
 }
+
+/**
+ * Recalculates live date-dependent metrics (isToday, daysUntilBirthday, ageTurning, bucket)
+ * against today's local calendar date — essential when hydrating cached records on a new day.
+ */
+export function refreshBirthdayDateMetrics(records: BirthdayRecord[]): BirthdayRecord[] {
+  return records
+    .map((r) => ({
+      ...r,
+      ...computeBirthdayMetrics(r.dob),
+    }))
+    .sort((a, b) => (a.daysUntilBirthday ?? 9999) - (b.daysUntilBirthday ?? 9999));
+}
+
+export function refreshMotorDateMetrics(records: MotorPolicy[]): MotorPolicy[] {
+  return records.map((m) => {
+    const daysRemaining = calculateDaysRemaining(m.expiryDate);
+    return {
+      ...m,
+      daysRemaining,
+      expiryBucket: classifyExpiryBucket(daysRemaining),
+      policyStatus: getPolicyStatusFromDays(daysRemaining),
+    };
+  });
+}
+
+export function refreshHealthDateMetrics(records: HealthPolicy[]): HealthPolicy[] {
+  return records.map((h) => {
+    const daysRemaining = calculateDaysRemaining(h.expiryDate || h.endDate);
+    return {
+      ...h,
+      daysRemaining,
+      expiryBucket: classifyExpiryBucket(daysRemaining),
+      renewalStatus: getPolicyStatusFromDays(daysRemaining),
+    };
+  });
+}
+
+export function refreshLifeDateMetrics(records: LifePolicy[]): LifePolicy[] {
+  return records.map((l) => {
+    const daysToDueDate = calculateDaysRemaining(l.dueDate);
+    const daysToGraceDate = calculateDaysRemaining(l.graceDate);
+    const dueBucket = classifyExpiryBucket(daysToDueDate);
+
+    const paidLower = (l.paidNotPaid || '').toLowerCase();
+    const isPaid =
+      paidLower === 'paid' ||
+      (paidLower.includes('paid') && !paidLower.includes('not') && !paidLower.includes('unpaid'));
+    const inGracePeriod =
+      !isPaid &&
+      daysToDueDate !== null &&
+      daysToDueDate < 0 &&
+      daysToGraceDate !== null &&
+      daysToGraceDate >= 0;
+
+    let paymentStatusLabel: LifePolicy['paymentStatusLabel'] = 'Unknown';
+    if (isPaid) paymentStatusLabel = 'Paid';
+    else if (inGracePeriod) paymentStatusLabel = 'Grace Period';
+    else if (daysToGraceDate !== null && daysToGraceDate < 0) paymentStatusLabel = 'Overdue';
+    else if (daysToDueDate !== null && daysToDueDate < 0) paymentStatusLabel = 'Overdue';
+    else if (l.paidNotPaid) paymentStatusLabel = 'Not Paid';
+
+    return {
+      ...l,
+      daysToDueDate,
+      daysToGraceDate,
+      dueBucket,
+      inGracePeriod,
+      paymentStatusLabel,
+    };
+  });
+}
+
+export function refreshGenericPolicyDateMetrics(records: GenericPolicy[]): GenericPolicy[] {
+  return records.map((p) => {
+    const daysRemaining = calculateDaysRemaining(p.dueDate || p.maturityDate);
+    return {
+      ...p,
+      daysRemaining,
+      expiryBucket: classifyExpiryBucket(daysRemaining),
+    };
+  });
+}
+
+export function refreshClaimDateMetrics(records: ClaimRecord[]): ClaimRecord[] {
+  const closedStatuses = ['settled', 'closed', 'rejected'];
+  return records.map((c) => {
+    const daysToFollowUp = calculateDaysRemaining(c.nextFollowUpDate);
+    const isOverdueFollowUp =
+      !closedStatuses.includes((c.claimStatus || '').toLowerCase()) &&
+      daysToFollowUp !== null &&
+      daysToFollowUp < 0;
+    return {
+      ...c,
+      isOverdueFollowUp,
+    };
+  });
+}

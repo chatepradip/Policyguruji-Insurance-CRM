@@ -72,6 +72,12 @@ import {
   mapRowsToLeads,
   mapRowsToLifePolicies,
   mapRowsToMotorPolicies,
+  refreshBirthdayDateMetrics,
+  refreshClaimDateMetrics,
+  refreshGenericPolicyDateMetrics,
+  refreshHealthDateMetrics,
+  refreshLifeDateMetrics,
+  refreshMotorDateMetrics,
 } from '../services/mappingEngine';
 import {
   DEFAULT_WHATSAPP_TEMPLATES,
@@ -358,6 +364,13 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     Array<{ rowNumber: number; values: Record<string, string> }>
   >([]);
 
+  // Live local calendar day key (YYYY-MM-DD) so birthdays & expiry counts auto-rollover at midnight
+  const getLocalDateKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const [todayKey, setTodayKey] = useState<string>(getLocalDateKey);
+
   // Sync telemetry
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastGlobalSyncAt, setLastGlobalSyncAt] = useState<string | null>(null);
@@ -373,9 +386,28 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [whatsappRequest, setWhatsappRequest] = useState<WhatsAppComposerRequest | null>(null);
   const [templates, setTemplates] = useState<WhatsAppTemplate[]>(() => {
     const saved = safeLoadJson<WhatsAppTemplate[]>(STORAGE_KEYS.TEMPLATES, DEFAULT_WHATSAPP_TEMPLATES);
-    const savedIds = new Set(saved.map((t) => t.id));
+    const defaultById = new Map(DEFAULT_WHATSAPP_TEMPLATES.map((t) => [t.id, t]));
+    const cleanedSaved = saved.map((tpl) => {
+      const def = defaultById.get(tpl.id);
+      if (!def) return tpl;
+      const fixBody = (savedText: string | undefined, defText: string) => {
+        if (!savedText || savedText.includes('\uFFFD')) return defText;
+        return savedText
+          .replace(/🥳/g, '🎈✨')
+          .replace(/👨‍👩‍👧‍👦/g, '🛡️');
+      };
+      return {
+        ...tpl,
+        body: {
+          en: fixBody(tpl.body?.en, def.body.en),
+          hi: fixBody(tpl.body?.hi, def.body.hi),
+          mr: fixBody(tpl.body?.mr, def.body.mr),
+        },
+      };
+    });
+    const savedIds = new Set(cleanedSaved.map((t) => t.id));
     const missing = DEFAULT_WHATSAPP_TEMPLATES.filter((t) => !savedIds.has(t.id));
-    return [...saved, ...missing];
+    return [...cleanedSaved, ...missing];
   });
   const [commLogs, setCommLogs] = useState<CommunicationLog[]>(() =>
     safeLoadJson<CommunicationLog[]>(STORAGE_KEYS.COMM_LOGS, [])
@@ -689,16 +721,28 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           cacheHydratedUidRef.current = signedUser.uid;
           const cached = await loadCachedCRMData(signedUser.uid);
           if (cached) {
-            setMotorPolicies((prev) => (prev.length > 0 ? prev : cached.motorPolicies || []));
-            setHealthPolicies((prev) => (prev.length > 0 ? prev : cached.healthPolicies || []));
-            setLifePolicies((prev) => (prev.length > 0 ? prev : cached.lifePolicies || []));
-            setTermPolicies((prev) => (prev.length > 0 ? prev : cached.termPolicies || []));
-            setOtherPolicies((prev) => (prev.length > 0 ? prev : cached.otherPolicies || []));
-            setClaims((prev) => (prev.length > 0 ? prev : cached.claims || []));
+            setMotorPolicies((prev) =>
+              prev.length > 0 ? prev : refreshMotorDateMetrics(cached.motorPolicies || [])
+            );
+            setHealthPolicies((prev) =>
+              prev.length > 0 ? prev : refreshHealthDateMetrics(cached.healthPolicies || [])
+            );
+            setLifePolicies((prev) =>
+              prev.length > 0 ? prev : refreshLifeDateMetrics(cached.lifePolicies || [])
+            );
+            setTermPolicies((prev) =>
+              prev.length > 0 ? prev : refreshGenericPolicyDateMetrics(cached.termPolicies || [])
+            );
+            setOtherPolicies((prev) =>
+              prev.length > 0 ? prev : refreshGenericPolicyDateMetrics(cached.otherPolicies || [])
+            );
+            setClaims((prev) =>
+              prev.length > 0 ? prev : refreshClaimDateMetrics(cached.claims || [])
+            );
             setKycRecords((prev) => (prev.length > 0 ? prev : cached.kycRecords || []));
             setLeads((prev) => (prev.length > 0 ? prev : cached.leads || []));
             setSheetBirthdayRecords((prev) =>
-              prev.length > 0 ? prev : cached.sheetBirthdayRecords || []
+              prev.length > 0 ? prev : refreshBirthdayDateMetrics(cached.sheetBirthdayRecords || [])
             );
             setCustomerSheetRows((prev) =>
               prev.length > 0 ? prev : cached.customerSheetRows || []
@@ -716,6 +760,41 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     return () => unsub();
   }, []);
+
+  // Automatically detect midnight / new calendar day when app stays open or returns to foreground
+  useEffect(() => {
+    const checkDateRollover = () => {
+      const nextKey = getLocalDateKey();
+      setTodayKey((prev) => (prev === nextKey ? prev : nextKey));
+    };
+    const intervalId = window.setInterval(checkDateRollover, 60 * 1000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkDateRollover();
+      }
+    };
+    window.addEventListener('focus', checkDateRollover);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', checkDateRollover);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  // Recalculate all policy expiry days, overdue flags, and birthday buckets whenever the date rolls over
+  const prevTodayKeyRef = useRef(todayKey);
+  useEffect(() => {
+    if (prevTodayKeyRef.current === todayKey) return;
+    prevTodayKeyRef.current = todayKey;
+    setMotorPolicies((prev) => (prev.length ? refreshMotorDateMetrics(prev) : prev));
+    setHealthPolicies((prev) => (prev.length ? refreshHealthDateMetrics(prev) : prev));
+    setLifePolicies((prev) => (prev.length ? refreshLifeDateMetrics(prev) : prev));
+    setTermPolicies((prev) => (prev.length ? refreshGenericPolicyDateMetrics(prev) : prev));
+    setOtherPolicies((prev) => (prev.length ? refreshGenericPolicyDateMetrics(prev) : prev));
+    setClaims((prev) => (prev.length ? refreshClaimDateMetrics(prev) : prev));
+    setSheetBirthdayRecords((prev) => (prev.length ? refreshBirthdayDateMetrics(prev) : prev));
+  }, [todayKey]);
 
   // Persist synced CRM snapshot to IndexedDB so user stays signed in with instant data on every reopen
   useEffect(() => {
@@ -751,16 +830,45 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     customerSheetRows,
   ]);
 
-  // Periodic Auto Sync when signed in AND live OAuth token is active in memory (never pops up unsolicited)
+  // Periodic + foreground/reconnect Auto Sync when signed in AND live OAuth token is active in memory
+  const lastGlobalSyncAtRef = useRef<string | null>(lastGlobalSyncAt);
+  lastGlobalSyncAtRef.current = lastGlobalSyncAt;
   useEffect(() => {
     if (!user || !hasLiveSheetToken) return;
     const mins = Math.max(1, businessProfile.autoSyncIntervalMinutes || 5);
+    const intervalMs = mins * 60 * 1000;
+
+    const triggerQuietSyncIfStale = () => {
+      if (!getAccessToken()) return;
+      const lastIso = lastGlobalSyncAtRef.current;
+      const lastTs = lastIso ? Date.parse(lastIso) : 0;
+      const isDifferentDay = lastIso
+        ? new Date(lastIso).toDateString() !== new Date().toDateString()
+        : true;
+      if (isDifferentDay || !lastTs || Date.now() - lastTs >= intervalMs) {
+        syncAllMappedSheets().catch(() => {});
+      }
+    };
+
     const id = window.setInterval(() => {
       if (getAccessToken()) {
         syncAllMappedSheets().catch(() => {});
       }
-    }, mins * 60 * 1000);
-    return () => window.clearInterval(id);
+    }, intervalMs);
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        triggerQuietSyncIfStale();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', triggerQuietSyncIfStale);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', triggerQuietSyncIfStale);
+    };
   }, [user, hasLiveSheetToken, businessProfile.autoSyncIntervalMinutes, syncAllMappedSheets]);
 
   const signInWithGoogle = useCallback(async (): Promise<boolean> => {
@@ -1429,7 +1537,9 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   // Merge dedicated Birthday Google Sheet records with any CRM customers who have a DOB
+  // Always recompute birthday metrics against today's live date (todayKey) so daily birthdays update automatically
   const birthdayRecords = useMemo(() => {
+    void todayKey;
     const seenKeys = new Set<string>();
     const combined: BirthdayRecord[] = [];
 
@@ -1439,7 +1549,10 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? `mob_${norm.digits10}`
         : `name_${b.customerName.trim().toLowerCase()}`;
       seenKeys.add(key);
-      combined.push(b);
+      combined.push({
+        ...b,
+        ...computeBirthdayMetrics(b.dob),
+      });
     }
 
     for (const c of customers360) {
@@ -1468,7 +1581,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     return combined.sort((a, b) => (a.daysUntilBirthday ?? 9999) - (b.daysUntilBirthday ?? 9999));
-  }, [sheetBirthdayRecords, customers360]);
+  }, [sheetBirthdayRecords, customers360, todayKey]);
 
   const todayBirthdaysCount = useMemo(
     () => birthdayRecords.filter((b) => b.isToday).length,
@@ -1476,6 +1589,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const upcomingCallbacksCount = useMemo(() => {
+    void todayKey;
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
     const cutoff = endOfToday.getTime();
@@ -1487,7 +1601,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         l.callbackTimestamp !== null &&
         l.callbackTimestamp <= cutoff
     ).length;
-  }, [leads]);
+  }, [leads, todayKey]);
 
   const hasAnyConnectedSheet = useMemo(
     () =>

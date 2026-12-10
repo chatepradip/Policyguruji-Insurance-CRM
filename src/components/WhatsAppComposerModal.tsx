@@ -1,5 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, ExternalLink, Eye, MessageSquare, Pencil, Phone, Send, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  ExternalLink,
+  Eye,
+  Globe,
+  MessageSquare,
+  Pencil,
+  Phone,
+  Send,
+  X,
+} from 'lucide-react';
 import { MessageLanguage, MessageTemplateId } from '../types/crm';
 import {
   generateWhatsAppMessage,
@@ -24,6 +36,7 @@ export const WhatsAppComposerModal: React.FC = () => {
   const [language, setLanguage] = useState<MessageLanguage>('en');
   const [messageText, setMessageText] = useState('');
   const [previewMode, setPreviewMode] = useState<'preview' | 'edit'>('preview');
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!whatsappRequest) return;
@@ -67,8 +80,8 @@ export const WhatsAppComposerModal: React.FC = () => {
     closeWhatsAppComposer();
   };
 
-  const handleOpenWithTemplate = () => {
-    const res = openCustomerWhatsApp(whatsappRequest.mobile, messageText);
+  const handleOpenWithTemplate = (mode: 'default' | 'web' = 'default') => {
+    const res = openCustomerWhatsApp(whatsappRequest.mobile, messageText, mode);
     if (!res.ok) {
       pushToast('error', res.error || 'Invalid mobile number');
       return;
@@ -84,6 +97,17 @@ export const WhatsAppComposerModal: React.FC = () => {
       messagePreview: messageText.slice(0, 140),
     });
     closeWhatsAppComposer();
+  };
+
+  const handleCopyMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(messageText);
+      setCopied(true);
+      pushToast('success', 'Message copied with all emojis! Paste in WhatsApp if needed.');
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      pushToast('error', 'Unable to copy automatically. Switch to Edit and copy manually.');
+    }
   };
 
   const handleQuickCall = () => {
@@ -278,18 +302,48 @@ export const WhatsAppComposerModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 bg-neutral-50 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-2.5">
-          <button
-            type="button"
-            onClick={closeWhatsAppComposer}
-            className="h-11 px-4 rounded-xl border border-neutral-300 bg-white text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
-          >
-            Cancel
-          </button>
+        <div className="px-5 py-4 bg-neutral-50 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={closeWhatsAppComposer}
+              className="h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyMessage}
+              className="h-11 px-3.5 rounded-xl border border-neutral-300 bg-white text-xs sm:text-sm font-semibold text-[#0A0F0D] hover:bg-neutral-50 inline-flex items-center gap-1.5"
+              title="Copy formatted message with emojis"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-4 h-4 text-[#059669]" />
+                  <span className="text-[#059669]">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 text-neutral-600" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleOpenWithTemplate}
+              onClick={() => handleOpenWithTemplate('web')}
+              disabled={!norm.valid}
+              className="hidden sm:inline-flex h-11 px-3.5 rounded-xl border border-emerald-300 bg-emerald-50 text-[#064E3B] text-xs font-semibold hover:bg-emerald-100 items-center gap-1.5 disabled:opacity-50"
+              title="Open directly in WhatsApp Web (Chrome/Edge) with 100% crisp emojis"
+            >
+              <Globe className="w-4 h-4" />
+              <span>WhatsApp Web</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenWithTemplate('default')}
               disabled={!norm.valid}
               className="h-11 px-5 rounded-xl bg-[#16A34A] text-white text-sm font-semibold hover:bg-[#15803D] active:scale-[0.98] transition-all inline-flex items-center gap-2 disabled:opacity-50"
             >

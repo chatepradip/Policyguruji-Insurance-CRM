@@ -116,9 +116,9 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     title: 'Term Insurance Premium Reminder',
     category: 'Term',
     body: {
-      en: '🔒 *TERM INSURANCE PREMIUM REMINDER*\n\n🙏 Namaste *{{CustomerName}}*,\nYour Term Life protection policy premium is due soon:\n\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n💰 *Premium Amount:* *{{PremiumAmount}}*\n📅 *Due Date:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n👨‍👩‍👧‍👦 Keep your family\'s financial safety net *active without any break*.\n\n📞 Call *+91 7588191875* for quick assistance.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
-      hi: '🔒 *टर्म इंश्योरेंस प्रीमियम रिमाइंडर*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपकी टर्म इंश्योरेंस पॉलिसी का प्रीमियम भुगतान देय है:\n\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n💰 *प्रीमियम राशि:* *{{PremiumAmount}}*\n📅 *देय तिथि:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n👨‍👩‍👧‍👦 अपने परिवार का आर्थिक सुरक्षा कवच *बिना किसी रुकावट के सुरक्षित रखें*।\n\n📞 सहायता के लिए कॉल करें: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
-      mr: '🔒 *टर्म इन्शुरन्स प्रीमियम स्मरणपत्र*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या टर्म इन्शुरन्स पॉलिसीचा प्रीमियम भरण्याची तारीख जवळ आली आहे:\n\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n💰 *प्रीमियम रक्कम:* *{{PremiumAmount}}*\n📅 *देय तारीख:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n👨‍👩‍👧‍👦 तुमच्या कुटुंबाचे आर्थिक सुरक्षा कवच *अबाधित ठेवण्यासाठी* वेळेवर प्रीमियम भरा.\n\n📞 मदतीसाठी कॉल करा: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      en: '🔒 *TERM INSURANCE PREMIUM REMINDER*\n\n🙏 Namaste *{{CustomerName}}*,\nYour Term Life protection policy premium is due soon:\n\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n💰 *Premium Amount:* *{{PremiumAmount}}*\n📅 *Due Date:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n🛡️ Keep your family\'s financial safety net *active without any break*.\n\n📞 Call *+91 7588191875* for quick assistance.\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      hi: '🔒 *टर्म इंश्योरेंस प्रीमियम रिमाइंडर*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपकी टर्म इंश्योरेंस पॉलिसी का प्रीमियम भुगतान देय है:\n\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n💰 *प्रीमियम राशि:* *{{PremiumAmount}}*\n📅 *देय तिथि:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n🛡️ अपने परिवार का आर्थिक सुरक्षा कवच *बिना किसी रुकावट के सुरक्षित रखें*।\n\n📞 सहायता के लिए कॉल करें: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      mr: '🔒 *टर्म इन्शुरन्स प्रीमियम स्मरणपत्र*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या टर्म इन्शुरन्स पॉलिसीचा प्रीमियम भरण्याची तारीख जवळ आली आहे:\n\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n💰 *प्रीमियम रक्कम:* *{{PremiumAmount}}*\n📅 *देय तारीख:* *{{ExpiryDate}}*\n{{PaymentLink}}\n\n🛡️ तुमच्या कुटुंबाचे आर्थिक सुरक्षा कवच *अबाधित ठेवण्यासाठी* वेळेवर प्रीमियम भरा.\n\n📞 मदतीसाठी कॉल करा: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
     },
   },
   {
@@ -186,9 +186,9 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     title: 'Birthday Wishes',
     category: 'General',
     body: {
-      en: '🎂 *HAPPY BIRTHDAY, {{CustomerName}}!* 🎉💐\n\n✨ Wishing you a joyful year filled with *good health*, *happiness*, *prosperity*, and *complete peace of mind*! 🌟\n\nMay every milestone ahead be bright and well-protected. 🎁🥳\n\nWarm Regards,\n🌿 *Team PolicyGuruji Insurance*\n_Insurance Ki Sanjivani_\n📞 +91 7588191875 | 🌐 https://policyguruji.com',
-      hi: '🎂 *जन्मदिन की हार्दिक शुभकामनाएँ, {{CustomerName}} जी!* 🎉💐\n\n✨ ईश्वर से प्रार्थना है कि आपका आने वाला वर्ष *उत्तम स्वास्थ्य*, *सुख-समृद्धि*, *सफलता* और *सुरक्षा* से परिपूर्ण रहे! 🌟\n\nआपको व आपके परिवार को ढेर सारी मंगलकामनाएँ। 🎁🥳\n\nसादर शुभकामनाएँ,\n🌿 *टीम PolicyGuruji Insurance*\n_Insurance Ki Sanjivani_\n📞 +91 7588191875 | 🌐 https://policyguruji.com',
-      mr: '🎂 *वाढदिवसाच्या मनःपूर्वक शुभेच्छा, {{CustomerName}} जी!* 🎉💐\n\n✨ तुम्हाला येणारे नववर्ष *उत्तम आरोग्य*, *आनंद*, *समृद्धी*, *यश* आणि *सुरक्षित आयुष्य* घेऊन येवो हीच सदिच्छा! 🌟\n\nतुमच्या सर्व मनोकामना पूर्ण होवोत हीच ईश्वरचरणी प्रार्थना. 🎁🥳\n\nआपले नम्र,\n🌿 *टीम PolicyGuruji Insurance*\n_Insurance Ki Sanjivani_\n📞 +91 7588191875 | 🌐 https://policyguruji.com',
+      en: '🎂 *HAPPY BIRTHDAY, {{CustomerName}}!* 🎉💐\n\n✨ Wishing you a joyful year filled with *good health*, *happiness*, *prosperity*, and *complete peace of mind*! 🌟\n\n🎁 May every milestone ahead be bright and well-protected. 🎈✨\n\n🙏 Warm Regards,\n🌿 *Team PolicyGuruji Insurance*\n_Insurance Ki Sanjivani_\n📞 +91 7588191875 | 🌐 https://policyguruji.com',
+      hi: '🎂 *जन्मदिन की हार्दिक शुभकामनाएँ, {{CustomerName}} जी!* 🎉💐\n\n✨ ईश्वर से प्रार्थना है कि आपका आने वाला वर्ष *उत्तम स्वास्थ्य*, *सुख-समृद्धि*, *सफलता* और *सुरक्षा* से परिपूर्ण रहे! 🌟\n\n🎁 आपको व आपके परिवार को ढेर सारी मंगलकामनाएँ। 🎈✨\n\n🙏 सादर शुभकामनाएँ,\n🌿 *टीम PolicyGuruji Insurance*\n_Insurance Ki Sanjivani_\n📞 +91 7588191875 | 🌐 https://policyguruji.com',
+      mr: '🎂 *वाढदिवसाच्या मनःपूर्वक शुभेच्छा, {{CustomerName}} जी!* 🎉💐\n\n✨ तुम्हाला येणारे नववर्ष *उत्तम आरोग्य*, *आनंद*, *समृद्धी*, *यश* आणि *सुरक्षित आयुष्य* घेऊन येवो हीच सदिच्छा! 🌟\n\n🎁 तुमच्या सर्व मनोकामना पूर्ण होवोत हीच ईश्वरचरणी प्रार्थना. 🎈✨\n\n🙏 आपले नम्र,\n🌿 *टीम PolicyGuruji Insurance*\n_Insurance Ki Sanjivani_\n📞 +91 7588191875 | 🌐 https://policyguruji.com',
     },
   },
   {
@@ -331,13 +331,23 @@ export function generateWhatsAppMessage(
 }
 
 /**
- * Opens the customer's WhatsApp chat using the official Click-to-Chat URL (https://wa.me/91XXXXXXXXXX).
- * Opens native WhatsApp on Android when installed, with WhatsApp Web/browser fallback on desktop.
+ * Normalizes a WhatsApp message to NFC UTF-8 and strips any stray replacement characters (\uFFFD).
+ */
+export function sanitizeWhatsAppText(message?: string): string {
+  if (!message) return '';
+  return message.normalize('NFC').replace(/\uFFFD/g, '').trim();
+}
+
+/**
+ * Opens the customer's WhatsApp chat using https://api.whatsapp.com/send (or https://web.whatsapp.com/send).
+ * NOTE: Deliberately avoids https://wa.me/... because wa.me's server-side 302 redirect can corrupt
+ * multi-byte UTF-8 emojis into replacement characters () on Windows WhatsApp Desktop / Beta.
  * Never sends messages automatically; user reviews and presses Send in WhatsApp.
  */
 export function openCustomerWhatsApp(
   rawMobile?: string | null,
-  message?: string
+  message?: string,
+  mode: 'default' | 'web' = 'default'
 ): {
   ok: boolean;
   url?: string;
@@ -349,10 +359,15 @@ export function openCustomerWhatsApp(
     return { ok: false, error: norm.error || 'Invalid mobile number' };
   }
 
-  const trimmedMsg = message?.trim();
-  const url = trimmedMsg
-    ? `https://wa.me/${norm.waNumber}?text=${encodeURIComponent(trimmedMsg)}`
-    : `https://wa.me/${norm.waNumber}`;
+  const cleanMsg = sanitizeWhatsAppText(message);
+  const baseEndpoint =
+    mode === 'web'
+      ? 'https://web.whatsapp.com/send'
+      : 'https://api.whatsapp.com/send';
+
+  const url = cleanMsg
+    ? `${baseEndpoint}?phone=${norm.waNumber}&text=${encodeURIComponent(cleanMsg)}`
+    : `${baseEndpoint}?phone=${norm.waNumber}`;
 
   const link = document.createElement('a');
   link.href = url;
