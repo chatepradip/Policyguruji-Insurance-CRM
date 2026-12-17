@@ -20,6 +20,8 @@ export interface CachedCRMSnapshot {
   termPolicies: GenericPolicy[];
   otherPolicies: GenericPolicy[];
   claims: ClaimRecord[];
+  motorClaims?: ClaimRecord[];
+  healthClaims?: ClaimRecord[];
   kycRecords: KycRecord[];
   leads: LeadRecord[];
   sheetBirthdayRecords: BirthdayRecord[];

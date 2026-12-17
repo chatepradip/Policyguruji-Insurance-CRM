@@ -1,0 +1,134 @@
+{
+  "entities": {
+    "ClaimTrack": {
+      "title": "ClaimTrack",
+      "description": "Publicly queryable, PII-minimized live claim tracking snapshot keyed by ClaimID + 4-digit mobile suffix.",
+      "type": "object",
+      "properties": {
+        "claimId": {
+          "type": "string",
+          "description": "Unique claim reference number",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "claimCategory": {
+          "type": "string",
+          "enum": ["motor", "health", "general"],
+          "description": "Insurance vertical for claim timeline rendering"
+        },
+        "customerFirstName": {
+          "type": "string",
+          "description": "Masked/first name display for customer confirmation",
+          "maxLength": 100
+        },
+        "policyMasked": {
+          "type": "string",
+          "description": "Last 4 digits masked policy number",
+          "maxLength": 40
+        },
+        "vehicleOrHospital": {
+          "type": "string",
+          "description": "Motor vehicle registration number or Health hospital name",
+          "maxLength": 120
+        },
+        "insuranceCompany": {
+          "type": "string",
+          "description": "Insurer name",
+          "maxLength": 100
+        },
+        "claimType": {
+          "type": "string",
+          "description": "Claim category or sub-type",
+          "maxLength": 100
+        },
+        "claimStatus": {
+          "type": "string",
+          "description": "Current claim stage",
+          "maxLength": 60
+        },
+        "claimRegistrationDate": {
+          "type": "string",
+          "description": "Date claim was registered",
+          "maxLength": 40
+        },
+        "dateOfIncident": {
+          "type": "string",
+          "description": "Accident or hospitalization date",
+          "maxLength": 40
+        },
+        "claimAmount": {
+          "type": "string",
+          "description": "Estimated/claimed amount display",
+          "maxLength": 40
+        },
+        "settlementAmount": {
+          "type": "string",
+          "description": "Approved or settled amount display",
+          "maxLength": 40
+        },
+        "pendingDocuments": {
+          "type": "string",
+          "description": "Comma-separated list of pending documents",
+          "maxLength": 400
+        },
+        "nextFollowUpDate": {
+          "type": "string",
+          "description": "Next scheduled follow-up date",
+          "maxLength": 40
+        },
+        "claimRemarks": {
+          "type": "string",
+          "description": "Customer-visible status remarks",
+          "maxLength": 600
+        },
+        "advisorName": {
+          "type": "string",
+          "description": "Advisor business display name",
+          "maxLength": 100
+        },
+        "advisorPhone": {
+          "type": "string",
+          "description": "Advisor support phone number",
+          "maxLength": 30
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the advisor who owns this record",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when status snapshot was updated"
+        }
+      },
+      "required": [
+        "claimId",
+        "claimCategory",
+        "customerFirstName",
+        "policyMasked",
+        "vehicleOrHospital",
+        "insuranceCompany",
+        "claimType",
+        "claimStatus",
+        "claimRegistrationDate",
+        "dateOfIncident",
+        "claimAmount",
+        "settlementAmount",
+        "pendingDocuments",
+        "nextFollowUpDate",
+        "claimRemarks",
+        "advisorName",
+        "advisorPhone",
+        "ownerUid",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/claimTracks/{trackId}": {
+      "schema": { "$ref": "#/entities/ClaimTrack" },
+      "description": "Customer claim tracking status snapshots keyed by sanitized CLAIMID_LAST4"
+    }
+  }
+}

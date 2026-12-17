@@ -63,6 +63,7 @@ import {
   buildCustomers360,
   computeBirthdayMetrics,
   createDefaultMappings,
+  HEALTH_CLAIMS_DEFAULT_HEADERS,
   LEADS_DEFAULT_HEADERS,
   mapRowsToBirthdays,
   mapRowsToClaims,
@@ -72,6 +73,7 @@ import {
   mapRowsToLeads,
   mapRowsToLifePolicies,
   mapRowsToMotorPolicies,
+  MOTOR_CLAIMS_DEFAULT_HEADERS,
   refreshBirthdayDateMetrics,
   refreshClaimDateMetrics,
   refreshGenericPolicyDateMetrics,
@@ -90,6 +92,10 @@ import {
   loadCachedCRMData,
   saveCachedCRMData,
 } from '../services/localDataCache';
+import {
+  syncAllClaimTracksToFirestore,
+  testFirestoreConnection,
+} from '../services/claimTracking';
 
 const STORAGE_KEYS = {
   MAPPINGS: 'pg_crm_sheet_mappings_v1',
@@ -226,6 +232,12 @@ interface CRMContextValue {
     recordLabel: string;
     valuesByExactHeader: Record<string, string>;
   }) => void;
+  requestCreateClaim: (params: {
+    category: 'motor' | 'health';
+    recordLabel: string;
+    uniqueIdentifierValue?: string;
+    valuesByExactHeader: Record<string, string>;
+  }) => void;
   requestRowUpdate: (params: {
     module: SheetModuleKey;
     rowNumber: number;
@@ -356,7 +368,13 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [lifePolicies, setLifePolicies] = useState<LifePolicy[]>([]);
   const [termPolicies, setTermPolicies] = useState<GenericPolicy[]>([]);
   const [otherPolicies, setOtherPolicies] = useState<GenericPolicy[]>([]);
-  const [claims, setClaims] = useState<ClaimRecord[]>([]);
+  const [legacyClaims, setLegacyClaims] = useState<ClaimRecord[]>([]);
+  const [motorClaims, setMotorClaims] = useState<ClaimRecord[]>([]);
+  const [healthClaims, setHealthClaims] = useState<ClaimRecord[]>([]);
+  const claims = useMemo(
+    () => [...motorClaims, ...healthClaims, ...legacyClaims],
+    [motorClaims, healthClaims, legacyClaims]
+  );
   const [kycRecords, setKycRecords] = useState<KycRecord[]>([]);
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [sheetBirthdayRecords, setSheetBirthdayRecords] = useState<BirthdayRecord[]>([]);
@@ -638,7 +656,11 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setOtherPolicies(mapped.records);
           moduleDuplicates = mapped.duplicates;
         } else if (moduleKey === 'claims') {
-          setClaims(mapRowsToClaims(result.rows, updatedConfig));
+          setLegacyClaims(mapRowsToClaims(result.rows, updatedConfig, 'claims'));
+        } else if (moduleKey === 'motorClaims') {
+          setMotorClaims(mapRowsToClaims(result.rows, updatedConfig, 'motorClaims'));
+        } else if (moduleKey === 'healthClaims') {
+          setHealthClaims(mapRowsToClaims(result.rows, updatedConfig, 'healthClaims'));
         } else if (moduleKey === 'kyc') {
           setKycRecords(mapRowsToKyc(result.rows, updatedConfig));
         } else if (moduleKey === 'birthdays') {
@@ -736,8 +758,14 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setOtherPolicies((prev) =>
               prev.length > 0 ? prev : refreshGenericPolicyDateMetrics(cached.otherPolicies || [])
             );
-            setClaims((prev) =>
+            setLegacyClaims((prev) =>
               prev.length > 0 ? prev : refreshClaimDateMetrics(cached.claims || [])
+            );
+            setMotorClaims((prev) =>
+              prev.length > 0 ? prev : refreshClaimDateMetrics(cached.motorClaims || [])
+            );
+            setHealthClaims((prev) =>
+              prev.length > 0 ? prev : refreshClaimDateMetrics(cached.healthClaims || [])
             );
             setKycRecords((prev) => (prev.length > 0 ? prev : cached.kycRecords || []));
             setLeads((prev) => (prev.length > 0 ? prev : cached.leads || []));
@@ -759,6 +787,11 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     );
     return () => unsub();
+  }, []);
+
+  // Validate Firestore connectivity once on boot
+  useEffect(() => {
+    testFirestoreConnection().catch(() => {});
   }, []);
 
   // Automatically detect midnight / new calendar day when app stays open or returns to foreground
@@ -792,7 +825,9 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLifePolicies((prev) => (prev.length ? refreshLifeDateMetrics(prev) : prev));
     setTermPolicies((prev) => (prev.length ? refreshGenericPolicyDateMetrics(prev) : prev));
     setOtherPolicies((prev) => (prev.length ? refreshGenericPolicyDateMetrics(prev) : prev));
-    setClaims((prev) => (prev.length ? refreshClaimDateMetrics(prev) : prev));
+    setLegacyClaims((prev) => (prev.length ? refreshClaimDateMetrics(prev) : prev));
+    setMotorClaims((prev) => (prev.length ? refreshClaimDateMetrics(prev) : prev));
+    setHealthClaims((prev) => (prev.length ? refreshClaimDateMetrics(prev) : prev));
     setSheetBirthdayRecords((prev) => (prev.length ? refreshBirthdayDateMetrics(prev) : prev));
   }, [todayKey]);
 
@@ -809,7 +844,9 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       lifePolicies,
       termPolicies,
       otherPolicies,
-      claims,
+      claims: legacyClaims,
+      motorClaims,
+      healthClaims,
       kycRecords,
       leads,
       sheetBirthdayRecords,
@@ -823,7 +860,9 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     lifePolicies,
     termPolicies,
     otherPolicies,
-    claims,
+    legacyClaims,
+    motorClaims,
+    healthClaims,
     kycRecords,
     leads,
     sheetBirthdayRecords,
@@ -914,7 +953,9 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLifePolicies([]);
     setTermPolicies([]);
     setOtherPolicies([]);
-    setClaims([]);
+    setLegacyClaims([]);
+    setMotorClaims([]);
+    setHealthClaims([]);
     setKycRecords([]);
     setLeads([]);
     setSheetBirthdayRecords([]);
@@ -1007,7 +1048,8 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Two-Way Sheet Row Update (ALWAYS gated by Mandatory Confirmation Modal)
   const requestRowUpdate: CRMContextValue['requestRowUpdate'] = useCallback(
     ({ module, rowNumber, recordLabel, originalRow, updatesByExactHeader, title, description, confirmLabel }) => {
-      if (!permissions.updatePolicies && module !== 'claims' && module !== 'kyc' && module !== 'birthdays' && module !== 'leads') {
+      const isClaimMod = module === 'claims' || module === 'motorClaims' || module === 'healthClaims';
+      if (!permissions.updatePolicies && !isClaimMod && module !== 'kyc' && module !== 'birthdays' && module !== 'leads') {
         pushToast('error', `Your current role (${activeRole}) does not have permission to edit policy records.`);
         return;
       }
@@ -1015,7 +1057,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         pushToast('error', `Your current role (${activeRole}) does not have permission to edit this record.`);
         return;
       }
-      if (module === 'claims' && !permissions.manageClaims) {
+      if (isClaimMod && !permissions.manageClaims) {
         pushToast('error', `Your current role (${activeRole}) cannot modify claim records.`);
         return;
       }
@@ -1233,8 +1275,13 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Two-Way Sheet Row Append with Duplicate Check & Mandatory Confirmation Modal
   const requestRowAppend: CRMContextValue['requestRowAppend'] = useCallback(
     ({ module, recordLabel, uniqueIdentifierValue, valuesByExactHeader, title, description }) => {
-      if (!permissions.updatePolicies && module !== 'claims' && module !== 'kyc' && module !== 'birthdays' && module !== 'leads') {
+      const isClaimMod = module === 'claims' || module === 'motorClaims' || module === 'healthClaims';
+      if (!permissions.updatePolicies && !isClaimMod && module !== 'kyc' && module !== 'birthdays' && module !== 'leads') {
         pushToast('error', `Your current role (${activeRole}) does not have permission to add records.`);
+        return;
+      }
+      if (isClaimMod && !permissions.manageClaims) {
+        pushToast('error', `Your current role (${activeRole}) does not have permission to register claims.`);
         return;
       }
       if ((module === 'birthdays' || module === 'leads') && !permissions.editCustomers) {
@@ -1256,7 +1303,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           (module === 'health' && healthPolicies.some((p) => p.policyNo.toUpperCase() === needle)) ||
           (module === 'life' && lifePolicies.some((p) => p.policyNo.toUpperCase() === needle)) ||
           (module === 'term' && termPolicies.some((p) => p.policyNo.toUpperCase() === needle)) ||
-          (module === 'claims' && claims.some((c) => c.claimId.toUpperCase() === needle));
+          (isClaimMod && claims.some((c) => c.claimId.toUpperCase() === needle));
         if (exists) {
           pushToast(
             'error',
@@ -1428,6 +1475,114 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ]
   );
 
+  // Create Motor or Health Claim (auto-creates dedicated Motor Claims / Health Claims Google Sheet in Drive if not connected yet)
+  const requestCreateClaim: CRMContextValue['requestCreateClaim'] = useCallback(
+    ({ category, recordLabel, uniqueIdentifierValue, valuesByExactHeader }) => {
+      if (!permissions.manageClaims) {
+        pushToast('error', `Your current role (${activeRole}) does not have permission to register claims.`);
+        return;
+      }
+
+      const targetModule: 'motorClaims' | 'healthClaims' =
+        category === 'motor' ? 'motorClaims' : 'healthClaims';
+      const cfg = mappingsRef.current[targetModule];
+      if (cfg?.enabled && cfg.spreadsheetId && cfg.sheetName) {
+        requestRowAppend({
+          module: targetModule,
+          recordLabel,
+          uniqueIdentifierValue,
+          valuesByExactHeader,
+          title: `Confirm New ${category === 'motor' ? 'Motor' : 'Health'} Claim`,
+          description: `Save ${category === 'motor' ? 'Motor' : 'Health'} claim "${recordLabel}" into "${cfg.spreadsheetName} / ${cfg.sheetName}".`,
+        });
+        return;
+      }
+
+      const spreadsheetTitle =
+        category === 'motor' ? 'PolicyGuruji - Motor Claims' : 'PolicyGuruji - Health Claims';
+      const sheetTabName = category === 'motor' ? 'Motor Claims' : 'Health Claims';
+      const headers =
+        category === 'motor' ? MOTOR_CLAIMS_DEFAULT_HEADERS : HEALTH_CLAIMS_DEFAULT_HEADERS;
+
+      const changes = Object.entries(valuesByExactHeader)
+        .filter(([, val]) => String(val ?? '').trim() !== '')
+        .map(([field, val]) => ({ field, oldValue: '', newValue: String(val).trim() }));
+
+      setPendingMutation({
+        title: `Create ${sheetTabName} Sheet & Register Claim`,
+        description: `No separate ${sheetTabName} Google Sheet is connected yet. Confirming will automatically create "${spreadsheetTitle}" in your Google Drive with dedicated headers and save this claim.`,
+        spreadsheetName: `${spreadsheetTitle} (New)`,
+        sheetName: sheetTabName,
+        recordLabel,
+        changes,
+        confirmLabel: `Create Sheet & Save Claim`,
+        onConfirm: async () => {
+          const token = await ensureLiveSheetToken();
+          if (!token) {
+            throw new Error('Google Sheets authorisation was cancelled. Please try again.');
+          }
+
+          const created = await createManagedSpreadsheet(
+            token,
+            spreadsheetTitle,
+            sheetTabName,
+            headers
+          );
+
+          await appendWorksheetRow(
+            token,
+            created.spreadsheetId,
+            created.sheetName,
+            created.headers,
+            valuesByExactHeader,
+            []
+          );
+
+          const defaults = createDefaultMappings()[targetModule];
+          const nextConfig: SheetMappingConfig = {
+            ...defaults,
+            enabled: true,
+            spreadsheetId: created.spreadsheetId,
+            spreadsheetName: created.spreadsheetName,
+            sheetName: created.sheetName,
+            headerRowIndex: 1,
+            detectedHeaders: created.headers,
+            formulaColumns: [],
+            columnMap: { ...defaults.columnMap },
+            uniqueIdHeader: 'Claim ID',
+            lastSyncedAt: new Date().toISOString(),
+            rowCount: 1,
+          };
+
+          mappingsRef.current = { ...mappingsRef.current, [targetModule]: nextConfig };
+          setMappings((prev) => ({ ...prev, [targetModule]: nextConfig }));
+
+          addAuditLog({
+            action: `Auto-Created ${sheetTabName} Sheet & Saved Claim`,
+            module: targetModule,
+            recordId: recordLabel,
+            oldValue: 'none',
+            newValue: `${created.spreadsheetName} / Row 2`,
+          });
+
+          await refreshDriveSpreadsheets();
+          await syncSingleModule(targetModule);
+          pushToast('success', `${sheetTabName} Google Sheet तयार झाली आणि क्लेम सेव्ह झाला!`);
+        },
+      });
+    },
+    [
+      permissions.manageClaims,
+      activeRole,
+      requestRowAppend,
+      ensureLiveSheetToken,
+      pushToast,
+      addAuditLog,
+      refreshDriveSpreadsheets,
+      syncSingleModule,
+    ]
+  );
+
   // Restricted KYC Upload to Google Drive + Optional Sheet Link Update (with Mandatory Confirmation)
   const requestKycDriveUpload: CRMContextValue['requestKycDriveUpload'] = useCallback(
     ({ file, customerName, documentType, kycRowNumber, existingKycRow, targetExactHeader }) => {
@@ -1507,6 +1662,12 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [permissions, activeRole, mappings.kyc, businessProfile, addAuditLog, syncSingleModule, pushToast]
   );
+
+  // Keep public customer claim tracking snapshots updated in Firestore whenever claims sync or update
+  useEffect(() => {
+    if (!user?.emailVerified || claims.length === 0) return;
+    syncAllClaimTracksToFirestore(claims, businessProfile).catch(() => {});
+  }, [user?.uid, user?.emailVerified, claims, businessProfile.brandName, businessProfile.phone]);
 
   const customers360 = useMemo(
     () =>
@@ -1748,6 +1909,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     closePendingMutation: () => setPendingMutation(null),
     requestCreateLeadsSheet,
     requestCreateLead,
+    requestCreateClaim,
     requestRowUpdate,
     requestRowAppend,
     requestKycDriveUpload,

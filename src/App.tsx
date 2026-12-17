@@ -33,6 +33,7 @@ import { BirthdaysView } from './modules/BirthdaysView';
 import { CommunicationView } from './modules/CommunicationView';
 import { ReportsView } from './modules/ReportsView';
 import { SettingsView } from './modules/SettingsView';
+import { CustomerClaimTrackView } from './modules/CustomerClaimTrackView';
 
 const MoreMenuView: React.FC<{ onOpenSecurity: () => void }> = ({ onOpenSecurity }) => {
   const { setActiveSection, businessProfile, todayBirthdaysCount, upcomingCallbacksCount } = useCRM();
@@ -221,6 +222,31 @@ const PolicyGurujiCRMContent: React.FC = () => {
 };
 
 export default function App() {
+  const [publicTrackParam, setPublicTrackParam] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('track')) return params.get('track') || '';
+    if (params.get('page') === 'claim-status') return '';
+    return null;
+  });
+
+  if (publicTrackParam !== null) {
+    return (
+      <CustomerClaimTrackView
+        initialClaimId={publicTrackParam}
+        onExitToCrm={() => {
+          if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('track');
+            url.searchParams.delete('page');
+            window.history.replaceState({}, '', url.pathname + url.search);
+          }
+          setPublicTrackParam(null);
+        }}
+      />
+    );
+  }
+
   return (
     <AppLockProvider>
       <CRMProvider>

@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'info.policyguruji@gmail.com';
+    }
+
+    function isValidClaimTrack(data) {
+      return data.keys().hasAll([
+        'claimId',
+        'claimCategory',
+        'customerFirstName',
+        'policyMasked',
+        'vehicleOrHospital',
+        'insuranceCompany',
+        'claimType',
+        'claimStatus',
+        'claimRegistrationDate',
+        'dateOfIncident',
+        'claimAmount',
+        'settlementAmount',
+        'pendingDocuments',
+        'nextFollowUpDate',
+        'claimRemarks',
+        'advisorName',
+        'advisorPhone',
+        'ownerUid',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'claimId',
+        'claimCategory',
+        'customerFirstName',
+        'policyMasked',
+        'vehicleOrHospital',
+        'insuranceCompany',
+        'claimType',
+        'claimStatus',
+        'claimRegistrationDate',
+        'dateOfIncident',
+        'claimAmount',
+        'settlementAmount',
+        'pendingDocuments',
+        'nextFollowUpDate',
+        'claimRemarks',
+        'advisorName',
+        'advisorPhone',
+        'ownerUid',
+        'updatedAt'
+      ])
+      && data.claimId is string && data.claimId.size() >= 1 && data.claimId.size() <= 64
+      && data.claimCategory is string && data.claimCategory in ['motor', 'health', 'general']
+      && data.customerFirstName is string && data.customerFirstName.size() <= 100
+      && data.policyMasked is string && data.policyMasked.size() <= 40
+      && data.vehicleOrHospital is string && data.vehicleOrHospital.size() <= 120
+      && data.insuranceCompany is string && data.insuranceCompany.size() <= 100
+      && data.claimType is string && data.claimType.size() <= 100
+      && data.claimStatus is string && data.claimStatus.size() >= 1 && data.claimStatus.size() <= 60
+      && data.claimRegistrationDate is string && data.claimRegistrationDate.size() <= 40
+      && data.dateOfIncident is string && data.dateOfIncident.size() <= 40
+      && data.claimAmount is string && data.claimAmount.size() <= 40
+      && data.settlementAmount is string && data.settlementAmount.size() <= 40
+      && data.pendingDocuments is string && data.pendingDocuments.size() <= 400
+      && data.nextFollowUpDate is string && data.nextFollowUpDate.size() <= 40
+      && data.claimRemarks is string && data.claimRemarks.size() <= 600
+      && data.advisorName is string && data.advisorName.size() <= 100
+      && data.advisorPhone is string && data.advisorPhone.size() <= 30
+      && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+      && data.updatedAt is timestamp;
+    }
+
+    // Connection health check path (read-only)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+    }
+
+    // Customer Claim Tracking snapshots (PII-minimized; public get ONLY by exact CLAIMID_LAST4 key)
+    match /claimTracks/{trackId} {
+      allow get: if isValidId(trackId);
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(trackId)
+        && isValidClaimTrack(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(trackId)
+        && isValidClaimTrack(incoming())
+        && (isAdmin() || existing().ownerUid == request.auth.uid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'claimId',
+          'claimCategory',
+          'customerFirstName',
+          'policyMasked',
+          'vehicleOrHospital',
+          'insuranceCompany',
+          'claimType',
+          'claimStatus',
+          'claimRegistrationDate',
+          'dateOfIncident',
+          'claimAmount',
+          'settlementAmount',
+          'pendingDocuments',
+          'nextFollowUpDate',
+          'claimRemarks',
+          'advisorName',
+          'advisorPhone',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(trackId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+    }
+  }
+}

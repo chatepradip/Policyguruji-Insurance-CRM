@@ -43,6 +43,13 @@ export interface WhatsAppVariables {
   GraceDate?: string;
   PremiumAmount?: string;
   ClaimID?: string;
+  ClaimStatus?: string;
+  PendingDocuments?: string;
+  NextFollowUpDate?: string;
+  VehicleOrHospital?: string;
+  TrackingLink?: string;
+  ClaimRemarks?: string;
+  ApprovedAmount?: string;
   PaymentLink?: string;
   ProductName?: string;
   CallbackDate?: string;
@@ -142,13 +149,33 @@ export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplate[] = [
     },
   },
   {
+    id: 'motor_claim_status',
+    title: 'Motor Claim Live Status Update',
+    category: 'Claim',
+    body: {
+      en: '🚗 *MOTOR CLAIM STATUS UPDATE*\n\n🙏 Namaste *{{CustomerName}}*,\nHere is the latest update on your Motor Insurance claim:\n\n🔖 *Claim ID:* *{{ClaimID}}*\n🚘 *Vehicle / Garage:* {{VehicleOrHospital}}\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n✅ *Current Status:* *{{ClaimStatus}}*\n{{ApprovedAmount}}\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{ClaimRemarks}}\n{{TrackingLink}}\n\n📞 Claim Helpdesk: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      hi: '🚗 *मोटर क्लेम लाइव स्टेटस अपडेट*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपके मोटर बीमा क्लेम की ताज़ा स्थिति नीचे दी गई है:\n\n🔖 *क्लेम ID:* *{{ClaimID}}*\n🚘 *वाहन / गैरेज:* {{VehicleOrHospital}}\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n✅ *वर्तमान स्थिति (Status):* *{{ClaimStatus}}*\n{{ApprovedAmount}}\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{ClaimRemarks}}\n{{TrackingLink}}\n\n📞 क्लेम सहायता डेस्क: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      mr: '🚗 *मोटार क्लेम लाईव्ह स्टेटस अपडेट*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या मोटार विमा क्लेमची सद्यस्थिती खालीलप्रमाणे आहे:\n\n🔖 *क्लेम ID:* *{{ClaimID}}*\n🚘 *वाहन / गॅरेज:* {{VehicleOrHospital}}\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n✅ *सद्यस्थिती (Status):* *{{ClaimStatus}}*\n{{ApprovedAmount}}\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{ClaimRemarks}}\n{{TrackingLink}}\n\n📞 क्लेम मदत केंद्र: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+    },
+  },
+  {
+    id: 'health_claim_status',
+    title: 'Health Claim Live Status Update',
+    category: 'Claim',
+    body: {
+      en: '🏥 *HEALTH CLAIM STATUS UPDATE*\n\n🙏 Namaste *{{CustomerName}}*,\nHere is the latest update on your Health Insurance claim:\n\n🔖 *Claim ID:* *{{ClaimID}}*\n🏥 *Patient / Hospital:* {{VehicleOrHospital}}\n🏢 *Insurer:* {{InsuranceCompany}}\n📄 *Policy No:* {{PolicyNumber}}\n✅ *Current Status:* *{{ClaimStatus}}*\n{{ApprovedAmount}}\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{ClaimRemarks}}\n{{TrackingLink}}\n\n📞 Health Claim Desk: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      hi: '🏥 *हेल्थ क्लेम लाइव स्टेटस अपडेट*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपके हेल्थ बीमा क्लेम की ताज़ा स्थिति नीचे दी गई है:\n\n🔖 *क्लेम ID:* *{{ClaimID}}*\n🏥 *मरीज़ / हॉस्पिटल:* {{VehicleOrHospital}}\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n✅ *वर्तमान स्थिति (Status):* *{{ClaimStatus}}*\n{{ApprovedAmount}}\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{ClaimRemarks}}\n{{TrackingLink}}\n\n📞 हेल्थ क्लेम सहायता: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      mr: '🏥 *हेल्थ क्लेम लाईव्ह स्टेटस अपडेट*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या आरोग्य विमा क्लेमची सद्यस्थिती खालीलप्रमाणे आहे:\n\n🔖 *क्लेम ID:* *{{ClaimID}}*\n🏥 *पेशंट / हॉस्पिटल:* {{VehicleOrHospital}}\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n✅ *सद्यस्थिती (Status):* *{{ClaimStatus}}*\n{{ApprovedAmount}}\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{ClaimRemarks}}\n{{TrackingLink}}\n\n📞 हेल्थ क्लेम सपोर्ट: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+    },
+  },
+  {
     id: 'claim_followup',
     title: 'Claim Status Follow-up',
     category: 'Claim',
     body: {
-      en: '📋 *CLAIM STATUS UPDATE*\n\n🙏 Namaste *{{CustomerName}}*,\nHere is an update on your ongoing insurance claim:\n\n🔖 *Claim ID:* *{{ClaimID}}*\n📄 *Policy No:* {{PolicyNumber}}\n🏢 *Insurer:* {{InsuranceCompany}}\n\n🤝 We are actively following up with the *insurer / surveyor* for fast approval & settlement.\n📎 Kindly share any pending documents right here so we can expedite your claim.\n\n📞 Claim Support Desk: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
-      hi: '📋 *क्लेम स्टेटस अपडेट*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपके बीमा क्लेम के संबंध में महत्वपूर्ण अपडेट:\n\n🔖 *क्लेम ID:* *{{ClaimID}}*\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n\n🤝 शीघ्र निपटारे हेतु हम *बीमा कंपनी / सर्वेयर* के साथ लगातार संपर्क में हैं।\n📎 यदि कोई दस्तावेज़ लंबित है तो कृपया यहीं भेजें ताकि प्रक्रिया और तेज़ हो सके।\n\n📞 क्लेम सहायता: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
-      mr: '📋 *क्लेम स्टेटस अपडेट*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या विमा क्लेम संदर्भात महत्त्वाचे अपडेट:\n\n🔖 *क्लेम ID:* *{{ClaimID}}*\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n\n🤝 लवकर सेटलमेंटसाठी आम्ही *विमा कंपनी / सर्वेयर* यांच्यासोबत सातत्याने पाठपुरावा करत आहोत.\n📎 काही प्रलंबित कागदपत्रे असल्यास कृपया येथे पाठवा जेणेकरून प्रक्रिया वेगाने पूर्ण होईल.\n\n📞 क्लेम सपोर्ट: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      en: '📋 *CLAIM STATUS UPDATE*\n\n🙏 Namaste *{{CustomerName}}*,\nHere is an update on your ongoing insurance claim:\n\n🔖 *Claim ID:* *{{ClaimID}}*\n📄 *Policy No:* {{PolicyNumber}}\n🏢 *Insurer:* {{InsuranceCompany}}\n✅ *Current Status:* *{{ClaimStatus}}*\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{TrackingLink}}\n\n🤝 We are actively following up with the *insurer / surveyor* for fast approval & settlement.\n📎 Kindly share any pending documents right here so we can expedite your claim.\n\n📞 Claim Support Desk: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      hi: '📋 *क्लेम स्टेटस अपडेट*\n\n🙏 नमस्ते *{{CustomerName}}* जी,\nआपके बीमा क्लेम के संबंध में महत्वपूर्ण अपडेट:\n\n🔖 *क्लेम ID:* *{{ClaimID}}*\n📄 *पॉलिसी नंबर:* {{PolicyNumber}}\n🏢 *बीमा कंपनी:* {{InsuranceCompany}}\n✅ *वर्तमान स्थिति:* *{{ClaimStatus}}*\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{TrackingLink}}\n\n🤝 शीघ्र निपटारे हेतु हम *बीमा कंपनी / सर्वेयर* के साथ लगातार संपर्क में हैं।\n📎 यदि कोई दस्तावेज़ लंबित है तो कृपया यहीं भेजें ताकि प्रक्रिया और तेज़ हो सके।\n\n📞 क्लेम सहायता: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
+      mr: '📋 *क्लेम स्टेटस अपडेट*\n\n🙏 नमस्कार *{{CustomerName}}* जी,\nतुमच्या विमा क्लेम संदर्भात महत्त्वाचे अपडेट:\n\n🔖 *क्लेम ID:* *{{ClaimID}}*\n📄 *पॉलिसी क्रमांक:* {{PolicyNumber}}\n🏢 *विमा कंपनी:* {{InsuranceCompany}}\n✅ *सद्यस्थिती:* *{{ClaimStatus}}*\n{{PendingDocuments}}\n{{NextFollowUpDate}}\n{{TrackingLink}}\n\n🤝 लवकर सेटलमेंटसाठी आम्ही *विमा कंपनी / सर्वेयर* यांच्यासोबत सातत्याने पाठपुरावा करत आहोत.\n📎 काही प्रलंबित कागदपत्रे असल्यास कृपया येथे पाठवा जेणेकरून प्रक्रिया वेगाने पूर्ण होईल.\n\n📞 क्लेम सपोर्ट: *+91 7588191875*\n🌿 *PolicyGuruji Insurance* — _Insurance Ki Sanjivani_',
     },
   },
   {
@@ -314,6 +341,23 @@ export function generateWhatsAppMessage(
     '{{GraceDate}}': variables.GraceDate?.trim() || 'grace period end',
     '{{PremiumAmount}}': variables.PremiumAmount?.trim() || 'as per policy',
     '{{ClaimID}}': variables.ClaimID?.trim() || 'N/A',
+    '{{ClaimStatus}}': variables.ClaimStatus?.trim() || 'Under Process',
+    '{{VehicleOrHospital}}': variables.VehicleOrHospital?.trim() || '—',
+    '{{PendingDocuments}}': variables.PendingDocuments?.trim()
+      ? `📎 *Pending Docs:* ${variables.PendingDocuments.trim()}`
+      : '📎 *Pending Docs:* None (All Clear ✅)',
+    '{{NextFollowUpDate}}': variables.NextFollowUpDate?.trim()
+      ? `📅 *Next Follow-up:* ${variables.NextFollowUpDate.trim()}`
+      : '',
+    '{{ApprovedAmount}}': variables.ApprovedAmount?.trim()
+      ? `💰 *Approved / Settled:* *${variables.ApprovedAmount.trim()}*`
+      : '',
+    '{{ClaimRemarks}}': variables.ClaimRemarks?.trim()
+      ? `📝 *Note:* ${variables.ClaimRemarks.trim()}`
+      : '',
+    '{{TrackingLink}}': variables.TrackingLink?.trim()
+      ? `🔗 *Check Live Status Anytime:*\n${variables.TrackingLink.trim()}`
+      : '',
     '{{PaymentLink}}': variables.PaymentLink?.trim()
       ? `🔗 *Payment / Renewal Link:* ${variables.PaymentLink.trim()}`
       : '',

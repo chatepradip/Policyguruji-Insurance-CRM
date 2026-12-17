@@ -154,6 +154,58 @@ export const CLAIMS_FIELD_SCHEMA: FieldSchemaSpec[] = [
   { key: 'documentLinks', label: 'Document Links', exactHeader: 'Document Links', aliases: ['documents', 'drive link', 'doc link'] },
 ];
 
+export const MOTOR_CLAIMS_FIELD_SCHEMA: FieldSchemaSpec[] = [
+  { key: 'claimId', label: 'Claim ID', exactHeader: 'Claim ID', aliases: ['claim no', 'claim number'], required: true },
+  { key: 'claimRegistrationDate', label: 'Claim Registration Date', exactHeader: 'Claim Registration Date', aliases: ['reg date', 'intimation date'] },
+  { key: 'customerName', label: 'Customer Name', exactHeader: 'Customer Name', aliases: ['client name', 'insured name', 'name'], required: true },
+  { key: 'mobileNumber', label: 'Mobile Number', exactHeader: 'Mobile Number', aliases: ['mobile', 'customer mobile', 'phone', 'contact'], required: true },
+  { key: 'policyNumber', label: 'Policy Number', exactHeader: 'Policy Number', aliases: ['policy no', 'policy no.'], required: true },
+  { key: 'vehicleNumber', label: 'Vehicle Number', exactHeader: 'Vehicle Number', aliases: ['registration no', 'vehicle no', 'reg no'], required: true },
+  { key: 'insuranceCompany', label: 'Insurance Company', exactHeader: 'Insurance Company', aliases: ['insurer', 'company'] },
+  { key: 'claimType', label: 'Claim Type', exactHeader: 'Claim Type', aliases: ['type', 'category'] },
+  { key: 'dateOfIncident', label: 'Date of Accident', exactHeader: 'Date of Accident', aliases: ['date of incident', 'accident date', 'loss date', 'dol'] },
+  { key: 'garageOrHospitalName', label: 'Garage / Workshop Name', exactHeader: 'Garage / Workshop Name', aliases: ['garage name', 'workshop', 'garage'] },
+  { key: 'surveyorDetails', label: 'Surveyor Name & Contact', exactHeader: 'Surveyor Name & Contact', aliases: ['surveyor details', 'surveyor'] },
+  { key: 'claimAmount', label: 'Estimated Claim Amount', exactHeader: 'Estimated Claim Amount', aliases: ['claim amount', 'estimated amount', 'amount'] },
+  { key: 'claimStatus', label: 'Claim Status', exactHeader: 'Claim Status', aliases: ['status'], required: true },
+  { key: 'pendingDocuments', label: 'Pending Documents', exactHeader: 'Pending Documents', aliases: ['docs pending'] },
+  { key: 'nextFollowUpDate', label: 'Next Follow-up Date', exactHeader: 'Next Follow-up Date', aliases: ['next follow up', 'follow up date'] },
+  { key: 'lastFollowUpDate', label: 'Last Follow-up Date', exactHeader: 'Last Follow-up Date', aliases: ['last follow up'] },
+  { key: 'settlementAmount', label: 'Settlement Amount', exactHeader: 'Settlement Amount', aliases: ['settled amount', 'approved amount'] },
+  { key: 'settlementDate', label: 'Settlement Date', exactHeader: 'Settlement Date', aliases: ['settled date'] },
+  { key: 'claimRemarks', label: 'Claim Remarks', exactHeader: 'Claim Remarks', aliases: ['remarks', 'notes'] },
+  { key: 'documentLinks', label: 'Document Links', exactHeader: 'Document Links', aliases: ['documents', 'drive link', 'doc link'] },
+];
+
+export const MOTOR_CLAIMS_DEFAULT_HEADERS: string[] = MOTOR_CLAIMS_FIELD_SCHEMA.map((f) => f.exactHeader);
+
+export const HEALTH_CLAIMS_FIELD_SCHEMA: FieldSchemaSpec[] = [
+  { key: 'claimId', label: 'Claim ID', exactHeader: 'Claim ID', aliases: ['claim no', 'claim number'], required: true },
+  { key: 'claimRegistrationDate', label: 'Claim Registration Date', exactHeader: 'Claim Registration Date', aliases: ['reg date', 'intimation date'] },
+  { key: 'customerName', label: 'Proposer / Customer Name', exactHeader: 'Proposer / Customer Name', aliases: ['customer name', 'proposer name', 'name'], required: true },
+  { key: 'patientName', label: 'Patient Name', exactHeader: 'Patient Name', aliases: ['patient', 'member name'] },
+  { key: 'patientRelation', label: 'Patient Relation', exactHeader: 'Patient Relation', aliases: ['relation'] },
+  { key: 'mobileNumber', label: 'Mobile Number', exactHeader: 'Mobile Number', aliases: ['mobile', 'proposer mobile', 'phone', 'contact'], required: true },
+  { key: 'policyNumber', label: 'Policy Number', exactHeader: 'Policy Number', aliases: ['policy no', 'policy no.'], required: true },
+  { key: 'insuranceCompany', label: 'Insurance Company', exactHeader: 'Insurance Company', aliases: ['insurer', 'company'] },
+  { key: 'tpaName', label: 'TPA Name', exactHeader: 'TPA Name', aliases: ['tpa', 'tpa details'] },
+  { key: 'claimType', label: 'Claim Category', exactHeader: 'Claim Category', aliases: ['claim type', 'type', 'category'] },
+  { key: 'dateOfIncident', label: 'Admission Date', exactHeader: 'Admission Date', aliases: ['date of admission', 'date of incident', 'doa'] },
+  { key: 'dischargeDate', label: 'Discharge Date', exactHeader: 'Discharge Date', aliases: ['date of discharge', 'dod'] },
+  { key: 'garageOrHospitalName', label: 'Hospital Name', exactHeader: 'Hospital Name', aliases: ['hospital', 'nursing home'] },
+  { key: 'claimAmount', label: 'Estimated Claim Amount', exactHeader: 'Estimated Claim Amount', aliases: ['claim amount', 'estimated amount', 'bill amount'] },
+  { key: 'claimStatus', label: 'Claim Status', exactHeader: 'Claim Status', aliases: ['status'], required: true },
+  { key: 'pendingDocuments', label: 'Pending Documents', exactHeader: 'Pending Documents', aliases: ['docs pending'] },
+  { key: 'nextFollowUpDate', label: 'Next Follow-up Date', exactHeader: 'Next Follow-up Date', aliases: ['next follow up', 'follow up date'] },
+  { key: 'lastFollowUpDate', label: 'Last Follow-up Date', exactHeader: 'Last Follow-up Date', aliases: ['last follow up'] },
+  { key: 'settlementAmount', label: 'Approved / Settled Amount', exactHeader: 'Approved / Settled Amount', aliases: ['settlement amount', 'settled amount', 'approved amount'] },
+  { key: 'settlementDate', label: 'Settlement Date', exactHeader: 'Settlement Date', aliases: ['settled date'] },
+  { key: 'claimRemarks', label: 'Claim Remarks', exactHeader: 'Claim Remarks', aliases: ['remarks', 'notes'] },
+  { key: 'documentLinks', label: 'Document Links', exactHeader: 'Document Links', aliases: ['documents', 'drive link', 'doc link'] },
+];
+
+export const HEALTH_CLAIMS_DEFAULT_HEADERS: string[] = HEALTH_CLAIMS_FIELD_SCHEMA.map((f) => f.exactHeader);
+
 export const KYC_FIELD_SCHEMA: FieldSchemaSpec[] = [
   { key: 'customerId', label: 'Customer ID', exactHeader: 'Customer ID', aliases: ['cust id', 'id'] },
   { key: 'customerName', label: 'Customer Name', exactHeader: 'Customer Name', aliases: ['client name', 'name'], required: true },
@@ -211,6 +263,8 @@ export const MODULE_SCHEMAS: Record<SheetModuleKey, FieldSchemaSpec[]> = {
   life: LIFE_FIELD_SCHEMA,
   term: TERM_FIELD_SCHEMA,
   claims: CLAIMS_FIELD_SCHEMA,
+  motorClaims: MOTOR_CLAIMS_FIELD_SCHEMA,
+  healthClaims: HEALTH_CLAIMS_FIELD_SCHEMA,
   kyc: KYC_FIELD_SCHEMA,
   birthdays: BIRTHDAYS_FIELD_SCHEMA,
   leads: LEADS_FIELD_SCHEMA,
@@ -257,8 +311,18 @@ export const MODULE_META: Record<
     defaultUniqueHeader: 'Policy Number',
   },
   claims: {
-    title: 'Claim Management',
+    title: 'General Claims (Legacy)',
     subtitle: '10-stage claim workflow · Overdue follow-up & settlement tracking',
+    defaultUniqueHeader: 'Claim ID',
+  },
+  motorClaims: {
+    title: 'Motor Claims Sheet',
+    subtitle: '20 Motor headers · Vehicle No., Garage, Surveyor, Accident Date & Pending Docs',
+    defaultUniqueHeader: 'Claim ID',
+  },
+  healthClaims: {
+    title: 'Health Claims Sheet',
+    subtitle: '22 Health headers · Patient, Hospital, TPA, Admission/Discharge & Pre-Auth tracking',
     defaultUniqueHeader: 'Claim ID',
   },
   kyc: {
@@ -716,13 +780,20 @@ export function mapRowsToGenericPolicies(
 
 export function mapRowsToClaims(
   rows: Array<{ rowNumber: number; values: Record<string, string> }>,
-  config: SheetMappingConfig
+  config: SheetMappingConfig,
+  sourceModule: 'motorClaims' | 'healthClaims' | 'claims' = 'claims'
 ): ClaimRecord[] {
   const cm = config.columnMap;
   return rows.map(({ rowNumber, values }) => {
     const claimId = getVal(values, cm, 'claimId', 'Claim ID') || `CLM-${rowNumber}`;
     const nextFollowUpDate = getVal(values, cm, 'nextFollowUpDate', 'Next Follow-up Date');
     const claimStatus = getVal(values, cm, 'claimStatus', 'Claim Status') || 'New Claim';
+    const claimType = getVal(
+      values,
+      cm,
+      'claimType',
+      sourceModule === 'healthClaims' ? 'Claim Category' : 'Claim Type'
+    );
     const closedStatuses = ['settled', 'closed', 'rejected'];
     const daysToFollowUp = calculateDaysRemaining(nextFollowUpDate);
     const isOverdueFollowUp =
@@ -730,28 +801,84 @@ export function mapRowsToClaims(
       daysToFollowUp !== null &&
       daysToFollowUp < 0;
 
+    const claimCategory: 'motor' | 'health' | 'general' =
+      sourceModule === 'motorClaims'
+        ? 'motor'
+        : sourceModule === 'healthClaims'
+        ? 'health'
+        : /motor|car|bike|vehicle|own damage|tp/i.test(claimType)
+        ? 'motor'
+        : /health|medi|cashless|hospital/i.test(claimType)
+        ? 'health'
+        : 'general';
+
+    const claimAmount = getVal(
+      values,
+      cm,
+      'claimAmount',
+      sourceModule === 'claims' ? 'Claim Amount' : 'Estimated Claim Amount'
+    );
+    const settlementAmount = getVal(
+      values,
+      cm,
+      'settlementAmount',
+      sourceModule === 'healthClaims' ? 'Approved / Settled Amount' : 'Settlement Amount'
+    );
+
     return {
-      id: `claim_${rowNumber}_${claimId}`,
+      id: `${sourceModule}_${rowNumber}_${claimId}`,
+      sourceModule,
+      claimCategory,
       sheetRowNumber: rowNumber,
       rawRow: values,
       claimId,
-      customerName: getVal(values, cm, 'customerName', 'Customer Name'),
+      customerName: getVal(
+        values,
+        cm,
+        'customerName',
+        sourceModule === 'healthClaims' ? 'Proposer / Customer Name' : 'Customer Name'
+      ),
       mobileNumber: getVal(values, cm, 'mobileNumber', 'Mobile Number'),
       policyNumber: getVal(values, cm, 'policyNumber', 'Policy Number'),
       insuranceCompany: getVal(values, cm, 'insuranceCompany', 'Insurance Company'),
-      claimType: getVal(values, cm, 'claimType', 'Claim Type'),
+      claimType,
       claimRegistrationDate: getVal(values, cm, 'claimRegistrationDate', 'Claim Registration Date'),
-      dateOfIncident: getVal(values, cm, 'dateOfIncident', 'Date of Incident'),
-      claimAmount: getVal(values, cm, 'claimAmount', 'Claim Amount'),
-      claimAmountNumeric: parseCurrencyNumber(getVal(values, cm, 'claimAmount', 'Claim Amount')),
+      dateOfIncident: getVal(
+        values,
+        cm,
+        'dateOfIncident',
+        sourceModule === 'motorClaims'
+          ? 'Date of Accident'
+          : sourceModule === 'healthClaims'
+          ? 'Admission Date'
+          : 'Date of Incident'
+      ),
+      claimAmount,
+      claimAmountNumeric: parseCurrencyNumber(claimAmount),
       claimStatus,
-      surveyorDetails: getVal(values, cm, 'surveyorDetails', 'Surveyor Details'),
+      surveyorDetails: getVal(
+        values,
+        cm,
+        'surveyorDetails',
+        sourceModule === 'motorClaims' ? 'Surveyor Name & Contact' : 'Surveyor Details'
+      ),
+      vehicleNumber: getVal(values, cm, 'vehicleNumber', 'Vehicle Number'),
+      garageOrHospitalName: getVal(
+        values,
+        cm,
+        'garageOrHospitalName',
+        sourceModule === 'healthClaims' ? 'Hospital Name' : 'Garage / Workshop Name'
+      ),
+      patientName: getVal(values, cm, 'patientName', 'Patient Name'),
+      patientRelation: getVal(values, cm, 'patientRelation', 'Patient Relation'),
+      tpaName: getVal(values, cm, 'tpaName', 'TPA Name'),
+      dischargeDate: getVal(values, cm, 'dischargeDate', 'Discharge Date'),
       requiredDocuments: getVal(values, cm, 'requiredDocuments', 'Required Documents'),
       pendingDocuments: getVal(values, cm, 'pendingDocuments', 'Pending Documents'),
       lastFollowUpDate: getVal(values, cm, 'lastFollowUpDate', 'Last Follow-up Date'),
       nextFollowUpDate,
-      settlementAmount: getVal(values, cm, 'settlementAmount', 'Settlement Amount'),
-      settlementAmountNumeric: parseCurrencyNumber(getVal(values, cm, 'settlementAmount', 'Settlement Amount')),
+      settlementAmount,
+      settlementAmountNumeric: parseCurrencyNumber(settlementAmount),
       settlementDate: getVal(values, cm, 'settlementDate', 'Settlement Date'),
       claimRemarks: getVal(values, cm, 'claimRemarks', 'Claim Remarks'),
       documentLinks: getVal(values, cm, 'documentLinks', 'Document Links'),
@@ -1235,7 +1362,20 @@ export function buildCustomers360(params: {
 }
 
 export function createDefaultMappings(): Record<SheetModuleKey, SheetMappingConfig> {
-  const keys: SheetModuleKey[] = ['motor', 'health', 'life', 'term', 'claims', 'kyc', 'birthdays', 'leads', 'other', 'customers'];
+  const keys: SheetModuleKey[] = [
+    'motor',
+    'health',
+    'life',
+    'term',
+    'motorClaims',
+    'healthClaims',
+    'claims',
+    'kyc',
+    'birthdays',
+    'leads',
+    'other',
+    'customers',
+  ];
   const result = {} as Record<SheetModuleKey, SheetMappingConfig>;
   for (const key of keys) {
     const map: Record<string, string> = {};

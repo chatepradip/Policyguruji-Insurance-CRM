@@ -4,6 +4,8 @@ export type SheetModuleKey =
   | 'life'
   | 'term'
   | 'claims'
+  | 'motorClaims'
+  | 'healthClaims'
   | 'kyc'
   | 'birthdays'
   | 'leads'
@@ -291,14 +293,44 @@ export interface GenericPolicy {
 export type ClaimStatus =
   | 'New Claim'
   | 'Claim Intimated'
+  | 'Pre-Auth Submitted'
+  | 'Pre-Auth Approved'
   | 'Documents Pending'
   | 'Under Process'
   | 'Survey Scheduled'
   | 'Query Raised'
+  | 'Discharge / Final Bill'
   | 'Approved'
   | 'Rejected'
   | 'Settled'
   | 'Closed';
+
+export const MOTOR_CLAIM_STATUSES: ClaimStatus[] = [
+  'New Claim',
+  'Claim Intimated',
+  'Survey Scheduled',
+  'Documents Pending',
+  'Under Process',
+  'Query Raised',
+  'Approved',
+  'Settled',
+  'Rejected',
+  'Closed',
+];
+
+export const HEALTH_CLAIM_STATUSES: ClaimStatus[] = [
+  'New Claim',
+  'Pre-Auth Submitted',
+  'Pre-Auth Approved',
+  'Query Raised',
+  'Discharge / Final Bill',
+  'Documents Pending',
+  'Under Process',
+  'Approved',
+  'Settled',
+  'Rejected',
+  'Closed',
+];
 
 export const CLAIM_STATUSES: ClaimStatus[] = [
   'New Claim',
@@ -315,6 +347,8 @@ export const CLAIM_STATUSES: ClaimStatus[] = [
 
 export interface ClaimRecord {
   id: string;
+  sourceModule: 'motorClaims' | 'healthClaims' | 'claims';
+  claimCategory: 'motor' | 'health' | 'general';
   sheetRowNumber: number;
   rawRow: Record<string, string>;
   claimId: string;
@@ -329,6 +363,12 @@ export interface ClaimRecord {
   claimAmountNumeric: number;
   claimStatus: string;
   surveyorDetails: string;
+  vehicleNumber?: string;
+  garageOrHospitalName?: string;
+  patientName?: string;
+  patientRelation?: string;
+  tpaName?: string;
+  dischargeDate?: string;
   requiredDocuments: string;
   pendingDocuments: string;
   lastFollowUpDate: string;
@@ -447,6 +487,8 @@ export type MessageTemplateId =
   | 'term_expired'
   | 'policy_expiry'
   | 'claim_followup'
+  | 'motor_claim_status'
+  | 'health_claim_status'
   | 'kyc_pending'
   | 'policy_issued'
   | 'payment_reminder'

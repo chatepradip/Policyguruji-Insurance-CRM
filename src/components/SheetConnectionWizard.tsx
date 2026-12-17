@@ -34,6 +34,8 @@ const ORDERED_MODULES: SheetModuleKey[] = [
   'life',
   'term',
   'leads',
+  'motorClaims',
+  'healthClaims',
   'claims',
   'kyc',
   'birthdays',
