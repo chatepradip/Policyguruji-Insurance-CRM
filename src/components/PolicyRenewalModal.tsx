@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  CreditCard,
+  ExternalLink,
   FileSpreadsheet,
   HeartPulse,
   Loader2,
@@ -16,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCRM } from '../context/CRMContext';
-import { formatIndianDate, formatINR, parseIndianDate } from '../utils/formatters';
+import { formatIndianDate, formatINR, normalizeUrl, parseIndianDate } from '../utils/formatters';
 import { WhatsAppIcon } from './CommunicationButtons';
 
 /* -------------------------------------------------------------------------- */
@@ -49,6 +51,50 @@ export const RenewPolicyButton: React.FC<RenewPolicyButtonProps> = ({
       <RefreshCw className={size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
       <span>{label}</span>
     </button>
+  );
+};
+
+interface PaymentLinkButtonProps {
+  url?: string | null;
+  size?: 'sm' | 'md';
+  label?: string;
+}
+
+export const PaymentLinkButton: React.FC<PaymentLinkButtonProps> = ({
+  url,
+  size = 'sm',
+  label = 'Payment Link',
+}) => {
+  const href = normalizeUrl(url);
+  const heightCls = size === 'md' ? 'h-10 px-4 text-xs sm:text-sm' : 'h-9 px-3 text-xs';
+
+  if (!href) {
+    return (
+      <button
+        type="button"
+        disabled
+        title="Google Sheet मधील 'Payment Link' कॉलममध्ये लिंक उपलब्ध नाही"
+        className={`${heightCls} rounded-xl bg-neutral-100 text-neutral-400 border border-neutral-200 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-not-allowed`}
+      >
+        <CreditCard className={size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
+        <span>{label}</span>
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      title={`Open Payment Link: ${href}`}
+      className={`${heightCls} rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold shadow-xs hover:shadow-sm active:scale-[0.97] transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer`}
+    >
+      <CreditCard className={size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
+      <span>{label}</span>
+      <ExternalLink className={size === 'md' ? 'w-3.5 h-3.5 opacity-85' : 'w-3 h-3 opacity-85'} />
+    </a>
   );
 };
 

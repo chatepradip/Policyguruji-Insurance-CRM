@@ -216,9 +216,26 @@ export function isValidHttpUrl(raw?: string | null): boolean {
 
 export function normalizeUrl(raw?: string | null): string | null {
   if (!raw) return null;
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
   if (!trimmed) return null;
-  const candidate = trimmed.startsWith('www.') ? `https://${trimmed}` : trimmed;
+
+  // Handle Google Sheets =HYPERLINK("https://...", "Label") if present
+  const hyperlinkMatch = trimmed.match(/^=\s*HYPERLINK\s*\(\s*["']([^"']+)["']/i);
+  if (hyperlinkMatch?.[1]) {
+    trimmed = hyperlinkMatch[1].trim();
+  }
+
+  let candidate = trimmed;
+  if (candidate.startsWith('www.')) {
+    candidate = `https://${candidate}`;
+  } else if (
+    !/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(candidate) &&
+    !/\s/.test(candidate) &&
+    /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(candidate)
+  ) {
+    candidate = `https://${candidate}`;
+  }
+
   try {
     const url = new URL(candidate);
     if (url.protocol === 'http:' || url.protocol === 'https:') {

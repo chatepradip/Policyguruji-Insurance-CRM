@@ -348,8 +348,27 @@ function getVal(
   fallbackExact?: string
 ): string {
   const mappedHeader = columnMap[key] || fallbackExact;
-  if (!mappedHeader) return '';
-  return (rawRow[mappedHeader] ?? '').trim();
+  if (mappedHeader && rawRow[mappedHeader] !== undefined) {
+    const direct = String(rawRow[mappedHeader] ?? '').trim();
+    if (direct !== '') return direct;
+  }
+  if (fallbackExact && fallbackExact !== mappedHeader && rawRow[fallbackExact] !== undefined) {
+    const fb = String(rawRow[fallbackExact] ?? '').trim();
+    if (fb !== '') return fb;
+  }
+
+  const targets = [mappedHeader, fallbackExact]
+    .filter((t): t is string => Boolean(t))
+    .map((t) => t.trim().toLowerCase());
+  if (targets.length === 0) return '';
+
+  for (const [colKey, val] of Object.entries(rawRow)) {
+    if (targets.includes(colKey.trim().toLowerCase())) {
+      const trimmed = String(val ?? '').trim();
+      if (trimmed !== '') return trimmed;
+    }
+  }
+  return '';
 }
 
 export function mapRowsToMotorPolicies(

@@ -8,7 +8,7 @@ import {
 import { ExpiryBucket, HealthPolicy, LifePolicy, MotorPolicy, SheetModuleKey } from '../types/crm';
 import { RenewalBucketFilter, useCRM } from '../context/CRMContext';
 import { CommunicationButtons } from '../components/CommunicationButtons';
-import { RenewPolicyButton } from '../components/PolicyRenewalModal';
+import { PaymentLinkButton, RenewPolicyButton } from '../components/PolicyRenewalModal';
 import {
   formatIndianDate,
   formatINR,
@@ -501,18 +501,6 @@ export const RenewalsView: React.FC = () => {
                     </a>
                   )}
 
-                  {payHref && (
-                    <a
-                      href={payHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="h-9 px-3 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-semibold text-[#064E3B] hover:bg-emerald-100 inline-flex items-center gap-1"
-                    >
-                      <span>Pay Link</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-
                   {permissions.updatePolicies && (
                     item.motorPolicy ? (
                       <RenewPolicyButton
@@ -539,6 +527,10 @@ export const RenewalsView: React.FC = () => {
                         <span>Mark Renewed</span>
                       </button>
                     )
+                  )}
+
+                  {(item.module === 'health' || payHref) && (
+                    <PaymentLinkButton url={item.paymentLink} />
                   )}
                 </div>
               </div>

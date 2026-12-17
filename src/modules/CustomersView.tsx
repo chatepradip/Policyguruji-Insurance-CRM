@@ -17,7 +17,7 @@ import {
 import { Customer360, MessageTemplateId } from '../types/crm';
 import { useCRM } from '../context/CRMContext';
 import { CommunicationButtons } from '../components/CommunicationButtons';
-import { RenewPolicyButton } from '../components/PolicyRenewalModal';
+import { PaymentLinkButton, RenewPolicyButton } from '../components/PolicyRenewalModal';
 import {
   formatIndianDate,
   formatINR,
@@ -835,6 +835,7 @@ const Customer360ProfileView: React.FC<{
                         onClick={() => openPolicyRenewal({ module: 'health', policy: h })}
                       />
                     )}
+                    <PaymentLinkButton url={h.paymentLink} />
                   </div>
                 </div>
               ))}

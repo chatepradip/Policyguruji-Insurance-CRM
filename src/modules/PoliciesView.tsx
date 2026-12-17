@@ -24,7 +24,7 @@ import {
 } from '../types/crm';
 import { PolicyBucketFilter, useCRM } from '../context/CRMContext';
 import { CommunicationButtons } from '../components/CommunicationButtons';
-import { RenewPolicyButton } from '../components/PolicyRenewalModal';
+import { PaymentLinkButton, RenewPolicyButton } from '../components/PolicyRenewalModal';
 import {
   formatIndianDate,
   formatINR,
@@ -653,6 +653,7 @@ export const PoliciesView: React.FC = () => {
                   }}
                 />
               )}
+              <PaymentLinkButton size="md" url={detailHealth.paymentLink} />
             </div>
           }
           fields={[
@@ -1165,6 +1166,7 @@ const HealthList: React.FC<{
                         {canEdit && (
                           <RenewPolicyButton onClick={() => onRenew(h)} label="Renew" />
                         )}
+                        <PaymentLinkButton url={h.paymentLink} />
                         <button
                           type="button"
                           onClick={() => onSelect(h)}
@@ -1236,10 +1238,11 @@ const HealthList: React.FC<{
                   PaymentLink: h.paymentLink,
                 }}
               />
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {canEdit && (
                   <RenewPolicyButton onClick={() => onRenew(h)} label="Renew" />
                 )}
+                <PaymentLinkButton url={h.paymentLink} />
                 <button
                   type="button"
                   onClick={() => onSelect(h)}
