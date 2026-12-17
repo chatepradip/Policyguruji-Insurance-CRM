@@ -955,8 +955,8 @@ const MotorList: React.FC<{
                     <td className="py-3 px-4 text-right font-mono font-semibold text-[#064E3B] tabular-nums">
                       {m.renewalPremium ? formatINR(m.renewalPremiumNumeric) : '—'}
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-3 px-4 align-middle">
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                         <CommunicationButtons
                           customerName={m.customerName}
                           mobile={m.customerMobile}
@@ -967,6 +967,7 @@ const MotorList: React.FC<{
                             isPolicyRecordExpired(m.expiryBucket, m.daysRemaining)
                           )}
                           policyOrClaimId={m.policyNo}
+                          uniformWidth
                           variables={{
                             CustomerName: m.customerName,
                             VehicleNumber: m.registrationNo,
@@ -978,12 +979,12 @@ const MotorList: React.FC<{
                           }}
                         />
                         {canEdit && (
-                          <RenewPolicyButton onClick={() => onRenew(m)} label="Renew" />
+                          <RenewPolicyButton onClick={() => onRenew(m)} label="Renew" uniformWidth />
                         )}
                         <button
                           type="button"
                           onClick={() => onSelect(m)}
-                          className="h-9 px-2.5 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"
+                          className="h-9 w-[66px] rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 inline-flex items-center justify-center shrink-0"
                         >
                           Details
                         </button>
@@ -991,7 +992,7 @@ const MotorList: React.FC<{
                           <button
                             type="button"
                             onClick={() => onEdit(m)}
-                            className="h-9 w-9 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600 hover:text-[#064E3B]"
+                            className="h-9 w-9 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600 hover:text-[#064E3B] shrink-0"
                             aria-label="Edit Motor Policy"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -1096,12 +1097,12 @@ const HealthList: React.FC<{
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-neutral-200 bg-[#F6F9F7] text-xs font-semibold text-neutral-600">
-                <th className="py-3 px-4">Proposer & Mobile</th>
-                <th className="py-3 px-4">Company & Plan</th>
-                <th className="py-3 px-4">Policy No.</th>
-                <th className="py-3 px-4 text-right">Sum Insured / Premium</th>
-                <th className="py-3 px-4">Expiry & Tenure</th>
-                <th className="py-3 px-4 text-right">Call / WhatsApp & Actions</th>
+                <th className="py-3 px-4 whitespace-nowrap">Proposer & Mobile</th>
+                <th className="py-3 px-4 whitespace-nowrap">Company & Plan</th>
+                <th className="py-3 px-4 whitespace-nowrap">Policy No.</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Sum Insured / Premium</th>
+                <th className="py-3 px-4 whitespace-nowrap">Expiry & Tenure</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Call / WhatsApp & Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 text-sm">
@@ -1109,41 +1110,43 @@ const HealthList: React.FC<{
                 const norm = normalizeIndianMobileNumber(h.primaryMobile);
                 return (
                   <tr key={h.id} className="hover:bg-[#F8FAF9]">
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 align-middle min-w-[170px]">
                       <button
                         type="button"
                         onClick={() => onSelect(h)}
-                        className="font-display font-semibold text-[#0A0F0D] hover:text-[#059669] text-left"
+                        className="font-display font-semibold text-[#0A0F0D] hover:text-[#059669] text-left leading-snug"
                       >
                         {h.customerName}
                       </button>
-                      <div className="font-mono text-xs text-neutral-600 tabular-nums">
+                      <div className="font-mono text-xs text-neutral-600 tabular-nums whitespace-nowrap mt-0.5">
                         {norm.valid ? norm.display : h.primaryMobile || 'Missing'}
                       </div>
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="text-xs font-semibold text-[#0A0F0D]">{h.company || '—'}</div>
-                      <div className="text-xs text-neutral-500">
+                    <td className="py-3 px-4 align-middle max-w-[200px]">
+                      <div className="text-xs font-semibold text-[#0A0F0D] truncate">{h.company || '—'}</div>
+                      <div className="text-xs text-neutral-500 line-clamp-2">
                         {h.planName || '—'} {h.planType ? `· ${h.planType}` : ''}
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono text-xs text-neutral-700">{h.policyNo || '—'}</td>
-                    <td className="py-3 px-4 text-right font-mono text-xs tabular-nums">
+                    <td className="py-3 px-4 align-middle font-mono text-xs text-neutral-700 whitespace-nowrap">
+                      {h.policyNo || '—'}
+                    </td>
+                    <td className="py-3 px-4 align-middle text-right font-mono text-xs tabular-nums whitespace-nowrap">
                       <div className="font-semibold text-[#0A0F0D]">
                         SI: {h.sumInsured ? formatINR(h.sumInsuredNumeric) : '—'}
                       </div>
-                      <div className="text-[#064E3B] font-semibold">
+                      <div className="text-[#064E3B] font-semibold mt-0.5">
                         {h.premium ? formatINR(h.premiumNumeric) : '—'}
                       </div>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 align-middle whitespace-nowrap">
                       <div className="text-xs font-medium text-[#0A0F0D] tabular-nums">
                         {formatIndianDate(h.expiryDate || h.endDate)} {h.tenure ? `· ${h.tenure}` : ''}
                       </div>
                       <ExpiryStatusText status={h.renewalStatus} days={h.daysRemaining} />
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-3 px-4 align-middle">
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                         <CommunicationButtons
                           customerName={h.customerName}
                           mobile={h.proposerMobile}
@@ -1154,6 +1157,7 @@ const HealthList: React.FC<{
                             isPolicyRecordExpired(h.expiryBucket, h.daysRemaining)
                           )}
                           policyOrClaimId={h.policyNo}
+                          uniformWidth
                           variables={{
                             CustomerName: h.customerName,
                             PolicyNumber: h.policyNo,
@@ -1164,13 +1168,13 @@ const HealthList: React.FC<{
                           }}
                         />
                         {canEdit && (
-                          <RenewPolicyButton onClick={() => onRenew(h)} label="Renew" />
+                          <RenewPolicyButton onClick={() => onRenew(h)} label="Renew" uniformWidth />
                         )}
-                        <PaymentLinkButton url={h.paymentLink} />
+                        <PaymentLinkButton url={h.paymentLink} uniformWidth />
                         <button
                           type="button"
                           onClick={() => onSelect(h)}
-                          className="h-9 px-2.5 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700"
+                          className="h-9 w-[66px] rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 inline-flex items-center justify-center shrink-0"
                         >
                           Details
                         </button>
@@ -1178,7 +1182,7 @@ const HealthList: React.FC<{
                           <button
                             type="button"
                             onClick={() => onEdit(h)}
-                            className="h-9 w-9 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600"
+                            className="h-9 w-9 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600 hover:text-[#064E3B] shrink-0"
                             aria-label="Edit Health Policy"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -1326,8 +1330,8 @@ const LifeList: React.FC<{
                         {[l.billingFrequency, l.renewalCollectionMethod].filter(Boolean).join(' · ') || '—'}
                       </div>
                     </td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-3 px-4 align-middle">
+                      <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                         <CommunicationButtons
                           customerName={l.clientName}
                           mobile={l.clientContact}
@@ -1338,6 +1342,7 @@ const LifeList: React.FC<{
                               l.paymentStatusLabel === 'Overdue'
                           )}
                           policyOrClaimId={l.policyNo}
+                          uniformWidth
                           variables={{
                             CustomerName: l.clientName,
                             PolicyNumber: l.policyNo,
@@ -1349,12 +1354,12 @@ const LifeList: React.FC<{
                           }}
                         />
                         {canEdit && (
-                          <RenewPolicyButton onClick={() => onRenew(l)} label="Renew" />
+                          <RenewPolicyButton onClick={() => onRenew(l)} label="Renew" uniformWidth />
                         )}
                         <button
                           type="button"
                           onClick={() => onSelect(l)}
-                          className="h-9 px-2.5 rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700"
+                          className="h-9 w-[66px] rounded-lg border border-neutral-200 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 inline-flex items-center justify-center shrink-0"
                         >
                           Details
                         </button>
@@ -1362,7 +1367,7 @@ const LifeList: React.FC<{
                           <button
                             type="button"
                             onClick={() => onEdit(l)}
-                            className="h-9 w-9 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600"
+                            className="h-9 w-9 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600 hover:text-[#064E3B] shrink-0"
                             aria-label="Edit Life Policy"
                           >
                             <Edit3 className="w-3.5 h-3.5" />

@@ -24,6 +24,7 @@ interface CommunicationButtonsProps {
   policyOrClaimId?: string;
   size?: 'sm' | 'md' | 'lg';
   fullWidthOnMobile?: boolean;
+  uniformWidth?: boolean;
 }
 
 /**
@@ -40,6 +41,7 @@ export const CommunicationButtons: React.FC<CommunicationButtonsProps> = ({
   policyOrClaimId,
   size = 'sm',
   fullWidthOnMobile = false,
+  uniformWidth = false,
 }) => {
   const { openWhatsAppComposer, logCommunication, pushToast } = useCRM();
 
@@ -95,7 +97,10 @@ export const CommunicationButtons: React.FC<CommunicationButtonsProps> = ({
       ? 'h-12 px-5 text-sm rounded-xl gap-2'
       : size === 'md'
       ? 'h-10 px-3.5 text-xs rounded-xl gap-1.5'
-      : 'h-9 min-h-[38px] px-3 text-xs rounded-lg gap-1.5';
+      : 'h-9 px-3 text-xs rounded-lg gap-1.5';
+
+  const callWidthCls = uniformWidth && size === 'sm' ? 'w-[70px] px-0' : '';
+  const waWidthCls = uniformWidth && size === 'sm' ? 'w-[102px] px-0' : '';
 
   return (
     <div
@@ -108,7 +113,7 @@ export const CommunicationButtons: React.FC<CommunicationButtonsProps> = ({
         onClick={handleCall}
         disabled={!isValid}
         title={isValid ? `Call ${activeNorm.display}` : activeNorm.error || 'Mobile number missing'}
-        className={`inline-flex items-center justify-center font-semibold transition-all whitespace-nowrap shrink-0 active:scale-[0.97] ${btnSizing} ${
+        className={`inline-flex items-center justify-center font-semibold transition-all whitespace-nowrap shrink-0 active:scale-[0.97] ${btnSizing} ${callWidthCls} ${
           isValid
             ? 'bg-[#064E3B] text-white hover:bg-[#043b2c] shadow-xs cursor-pointer'
             : 'bg-neutral-100 text-neutral-400 border border-neutral-200 cursor-not-allowed'
@@ -123,7 +128,7 @@ export const CommunicationButtons: React.FC<CommunicationButtonsProps> = ({
         onClick={handleWhatsApp}
         disabled={!isValid}
         title={isValid ? `WhatsApp ${activeNorm.display}` : activeNorm.error || 'Mobile number missing'}
-        className={`inline-flex items-center justify-center font-semibold transition-all whitespace-nowrap shrink-0 active:scale-[0.97] ${btnSizing} ${
+        className={`inline-flex items-center justify-center font-semibold transition-all whitespace-nowrap shrink-0 active:scale-[0.97] ${btnSizing} ${waWidthCls} ${
           isValid
             ? 'bg-[#16A34A] text-white hover:bg-[#15803D] shadow-xs cursor-pointer'
             : 'bg-neutral-100 text-neutral-400 border border-neutral-200 cursor-not-allowed'

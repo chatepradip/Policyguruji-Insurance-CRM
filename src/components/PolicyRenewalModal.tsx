@@ -30,6 +30,7 @@ interface RenewPolicyButtonProps {
   size?: 'sm' | 'md';
   label?: string;
   fullWidth?: boolean;
+  uniformWidth?: boolean;
 }
 
 export const RenewPolicyButton: React.FC<RenewPolicyButtonProps> = ({
@@ -37,15 +38,21 @@ export const RenewPolicyButton: React.FC<RenewPolicyButtonProps> = ({
   size = 'sm',
   label = 'Renew',
   fullWidth = false,
+  uniformWidth = false,
 }) => {
-  const heightCls = size === 'md' ? 'h-10 px-4 text-xs sm:text-sm' : 'h-9 px-3 text-xs';
+  const sizeCls =
+    size === 'md'
+      ? 'h-10 px-4 text-xs sm:text-sm rounded-xl'
+      : uniformWidth
+      ? 'h-9 w-[86px] text-xs rounded-lg justify-center'
+      : 'h-9 px-3 text-xs rounded-lg';
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`${heightCls} ${
+      className={`${sizeCls} ${
         fullWidth ? 'w-full justify-center' : ''
-      } rounded-xl bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] hover:from-[#053F30] hover:to-[#047857] text-white font-semibold shadow-xs hover:shadow-sm active:scale-[0.97] transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer`}
+      } bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] hover:from-[#053F30] hover:to-[#047857] text-white font-semibold shadow-xs hover:shadow-sm active:scale-[0.97] transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer`}
       title="पॉलिसी रिन्यू करा आणि Google Sheet ऑटो-अपडेट करा"
     >
       <RefreshCw className={size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
@@ -58,15 +65,22 @@ interface PaymentLinkButtonProps {
   url?: string | null;
   size?: 'sm' | 'md';
   label?: string;
+  uniformWidth?: boolean;
 }
 
 export const PaymentLinkButton: React.FC<PaymentLinkButtonProps> = ({
   url,
   size = 'sm',
   label = 'Payment Link',
+  uniformWidth = false,
 }) => {
   const href = normalizeUrl(url);
-  const heightCls = size === 'md' ? 'h-10 px-4 text-xs sm:text-sm' : 'h-9 px-3 text-xs';
+  const sizeCls =
+    size === 'md'
+      ? 'h-10 px-4 text-xs sm:text-sm rounded-xl'
+      : uniformWidth
+      ? 'h-9 w-[128px] text-xs rounded-lg justify-center'
+      : 'h-9 px-3 text-xs rounded-lg';
 
   if (!href) {
     return (
@@ -74,7 +88,7 @@ export const PaymentLinkButton: React.FC<PaymentLinkButtonProps> = ({
         type="button"
         disabled
         title="Google Sheet मधील 'Payment Link' कॉलममध्ये लिंक उपलब्ध नाही"
-        className={`${heightCls} rounded-xl bg-neutral-100 text-neutral-400 border border-neutral-200 font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-not-allowed`}
+        className={`${sizeCls} bg-neutral-100 text-neutral-400 border border-neutral-200 font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-not-allowed`}
       >
         <CreditCard className={size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
         <span>{label}</span>
@@ -89,7 +103,7 @@ export const PaymentLinkButton: React.FC<PaymentLinkButtonProps> = ({
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
       title={`Open Payment Link: ${href}`}
-      className={`${heightCls} rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold shadow-xs hover:shadow-sm active:scale-[0.97] transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer`}
+      className={`${sizeCls} bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold shadow-xs hover:shadow-sm active:scale-[0.97] transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer`}
     >
       <CreditCard className={size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
       <span>{label}</span>
