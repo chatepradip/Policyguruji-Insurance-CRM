@@ -123,12 +123,52 @@
         "ownerUid",
         "updatedAt"
       ]
+    },
+    "UserConfig": {
+      "title": "UserConfig",
+      "description": "Per-user Google Sheet mappings, Business Profile, and WhatsApp Templates synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "maxLength": 128
+        },
+        "mappings": {
+          "type": "object",
+          "description": "Google Sheet mapping configurations keyed by module"
+        },
+        "businessProfile": {
+          "type": "object",
+          "description": "Advisor brand profile and sync preferences"
+        },
+        "templates": {
+          "type": "array",
+          "description": "Customized WhatsApp templates in EN/HI/MR"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest config update"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "mappings",
+        "businessProfile",
+        "templates",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
     "/claimTracks/{trackId}": {
       "schema": { "$ref": "#/entities/ClaimTrack" },
       "description": "Customer claim tracking status snapshots keyed by sanitized CLAIMID_LAST4"
+    },
+    "/userConfigs/{userId}": {
+      "schema": { "$ref": "#/entities/UserConfig" },
+      "description": "Private user workspace Google Sheet mappings and preferences for multi-device auto-sync"
     }
   }
 }

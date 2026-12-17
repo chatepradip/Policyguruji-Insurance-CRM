@@ -94,6 +94,29 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidUserConfig(data) {
+      return data.keys().hasAll([
+        'ownerUid',
+        'mappings',
+        'businessProfile',
+        'templates',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerUid',
+        'mappings',
+        'businessProfile',
+        'templates',
+        'updatedAt'
+      ])
+      && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+      && data.mappings is map && data.mappings.keys().size() <= 24
+      && data.businessProfile is map && data.businessProfile.keys().size() <= 24
+      && data.templates is list && data.templates.size() <= 40
+      && (data.templates.size() == 0 || data.templates[0] is map)
+      && data.updatedAt is timestamp;
+    }
+
     // Connection health check path (read-only)
     match /test/{docId} {
       allow get: if isValidId(docId) && docId == 'connection';
@@ -135,6 +158,31 @@ service cloud.firestore {
           'updatedAt'
         ]);
       allow delete: if isVerifiedUser() && isValidId(trackId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+    }
+
+    // Private per-user workspace settings (Google Sheet mappings, templates, profile) for cross-device sync
+    match /userConfigs/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isVerifiedUser() && existing().ownerUid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserConfig(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin())
+        && isValidUserConfig(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'mappings',
+          'businessProfile',
+          'templates',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
     }
   }
 }
