@@ -343,7 +343,11 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const cacheWriteReadyRef = useRef(false);
   const cloudConfigLoadedUidRef = useRef<string | null>(null);
   const cloudHydratePromiseRef = useRef<{ uid: string; promise: Promise<boolean> } | null>(null);
+  const lastCloudConfigSigRef = useRef<string>('');
   const isSigningInRef = useRef(false);
+  const isSyncingRef = useRef(false);
+  const autoSyncedUidRef = useRef<string | null>(null);
+  const formulaScannedKeysRef = useRef<Set<string>>(new Set());
   const [cloudHydrationTick, setCloudHydrationTick] = useState(0);
 
   // Drive listings
@@ -473,14 +477,23 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   });
 
-  // Toasts
+  // Toasts (deduplicate identical messages & replace repeated sync summary banners cleanly)
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const pushToast = useCallback((type: ToastMessage['type'], text: string) => {
     const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev.slice(-3), { id, type, text }]);
+    const isSyncSummary =
+      /^Synced \d+ (live Google )?sheet/i.test(text);
+    setToasts((prev) => {
+      const filtered = prev.filter((item) => {
+        if (item.type === type && item.text === text) return false;
+        if (isSyncSummary && /^Synced \d+ (live Google )?sheet/i.test(item.text)) return false;
+        return true;
+      });
+      return [...filtered.slice(-2), { id, type, text }];
+    });
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4200);
+    }, 4500);
   }, []);
 
   const permissions = useMemo(() => ROLE_PERMISSION_MATRIX[activeRole], [activeRole]);
@@ -618,19 +631,30 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const syncSingleModule = useCallback(
-    async (moduleKey: SheetModuleKey) => {
+    async (moduleKey: SheetModuleKey, options?: { forceFormulaScan?: boolean }) => {
       const token = await ensureLiveSheetToken();
       if (!token) return;
       const cfg = mappingsRef.current[moduleKey];
       if (!cfg?.enabled || !cfg.spreadsheetId || !cfg.sheetName) return;
+
+      const scanKey = `${cfg.spreadsheetId}|${cfg.sheetName}|${cfg.headerRowIndex || 1}`;
+      const skipFormulaScan =
+        !options?.forceFormulaScan &&
+        formulaScannedKeysRef.current.has(scanKey);
 
       try {
         const result = await readWorksheetData(
           token,
           cfg.spreadsheetId,
           cfg.sheetName,
-          cfg.headerRowIndex || 1
+          cfg.headerRowIndex || 1,
+          {
+            skipFormulaScan,
+            knownFormulaColumns: cfg.formulaColumns,
+          }
         );
+
+        formulaScannedKeysRef.current.add(scanKey);
 
         const nowIso = new Date().toISOString();
         const updatedConfig: SheetMappingConfig = {
@@ -641,6 +665,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           rowCount: result.rows.length,
         };
 
+        mappingsRef.current = { ...mappingsRef.current, [moduleKey]: updatedConfig };
         setMappings((prev) => ({ ...prev, [moduleKey]: updatedConfig }));
 
         let moduleDuplicates: DuplicateWarning[] = [];
@@ -705,7 +730,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         throw err;
       }
     },
-    [mappings]
+    [ensureLiveSheetToken]
   );
 
   const mappingsRef = useRef(mappings);
@@ -714,6 +739,34 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   businessProfileRef.current = businessProfile;
   const templatesRef = useRef(templates);
   templatesRef.current = templates;
+
+  const buildCloudConfigSignature = useCallback(
+    (
+      m: Record<SheetModuleKey, SheetMappingConfig>,
+      p: BusinessProfile,
+      t: WhatsAppTemplate[]
+    ): string => {
+      const mappingSig = (Object.keys(m) as SheetModuleKey[])
+        .sort()
+        .map((k) => {
+          const c = m[k];
+          return {
+            k,
+            enabled: c.enabled,
+            spreadsheetId: c.spreadsheetId,
+            spreadsheetName: c.spreadsheetName,
+            sheetName: c.sheetName,
+            headerRowIndex: c.headerRowIndex,
+            uniqueIdHeader: c.uniqueIdHeader,
+            columnMap: c.columnMap,
+            detectedHeaders: c.detectedHeaders,
+            formulaColumns: c.formulaColumns,
+          };
+        });
+      return JSON.stringify({ mappingSig, p, t });
+    },
+    []
+  );
 
   const hydrateCloudConfigForUser = useCallback(async (uid: string): Promise<boolean> => {
     const hasAnyMappedSheet = (m: Record<SheetModuleKey, SheetMappingConfig>) =>
@@ -782,6 +835,27 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             templatesRef.current = mergedTemplates;
             setTemplates(mergedTemplates);
           }
+
+          // Remember exact cloud baseline so we only write back when something actually changed
+          lastCloudConfigSigRef.current = buildCloudConfigSignature(
+            mappingsRef.current,
+            businessProfileRef.current,
+            templatesRef.current
+          );
+
+          // If local had active mappings that aren't in cloud yet, clear baseline so initial upload runs
+          const cloudHasAny = Boolean(
+            cloud.mappings &&
+              (Object.keys(cloud.mappings) as SheetModuleKey[]).some(
+                (k) => cloud.mappings?.[k]?.enabled && cloud.mappings?.[k]?.spreadsheetId
+              )
+          );
+          if (!cloudHasAny && hasAnyMappedSheet(mappingsRef.current)) {
+            lastCloudConfigSigRef.current = '';
+          }
+        } else {
+          // No cloud doc yet — leave baseline empty so current local settings upload once
+          lastCloudConfigSigRef.current = '';
         }
         cloudConfigLoadedUidRef.current = uid;
         setCloudHydrationTick((c) => c + 1);
@@ -799,9 +873,12 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     cloudHydratePromiseRef.current = { uid, promise };
     return promise;
-  }, []);
+  }, [buildCloudConfigSignature]);
 
   const syncAllMappedSheets = useCallback(async () => {
+    // Hard concurrency guard: never run two full sync cycles at the same time
+    if (isSyncingRef.current) return;
+
     const token = await ensureLiveSheetToken();
     if (!token) return;
     const activeModules = (Object.keys(mappingsRef.current) as SheetModuleKey[]).filter(
@@ -809,26 +886,67 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     if (activeModules.length === 0) return;
 
+    isSyncingRef.current = true;
     setIsSyncing(true);
     let successCount = 0;
     let failCount = 0;
+    let authExpired = false;
 
-    for (const mod of activeModules) {
-      try {
-        await syncSingleModule(mod);
-        successCount += 1;
-      } catch {
-        failCount += 1;
+    try {
+      for (let i = 0; i < activeModules.length; i++) {
+        const mod = activeModules[i];
+        // Gentle spacing between sheets avoids hitting Google Sheets per-second burst limits
+        if (i > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 180));
+        }
+
+        try {
+          await syncSingleModule(mod);
+          successCount += 1;
+        } catch (err) {
+          if (err instanceof GoogleApiAuthError) {
+            authExpired = true;
+            failCount += 1;
+            break;
+          }
+          const msg = err instanceof Error ? err.message : '';
+          const isTransient = /429|quota|rate|500|502|503|504|timeout|network/i.test(msg);
+          if (isTransient) {
+            await new Promise((resolve) => setTimeout(resolve, 1600));
+            try {
+              await syncSingleModule(mod);
+              successCount += 1;
+              continue;
+            } catch (retryErr) {
+              if (retryErr instanceof GoogleApiAuthError) {
+                authExpired = true;
+                failCount += 1;
+                break;
+              }
+            }
+          }
+          failCount += 1;
+        }
       }
+    } finally {
+      isSyncingRef.current = false;
+      setIsSyncing(false);
     }
-    setIsSyncing(false);
 
-    if (successCount > 0 && failCount === 0) {
+    if (authExpired) {
+      pushToast('error', 'Google session expired. Please reconnect to sync sheets.');
+    } else if (successCount > 0 && failCount === 0) {
       pushToast('success', `Synced ${successCount} live Google Sheet${successCount > 1 ? 's' : ''}`);
     } else if (failCount > 0) {
       pushToast('error', `Synced ${successCount} sheet(s), ${failCount} failed. Check Sync Logs.`);
     }
   }, [ensureLiveSheetToken, syncSingleModule, pushToast]);
+
+  // Keep latest callbacks in refs so the Firebase Auth listener mounts strictly ONCE
+  const hydrateCloudConfigForUserRef = useRef(hydrateCloudConfigForUser);
+  hydrateCloudConfigForUserRef.current = hydrateCloudConfigForUser;
+  const syncAllMappedSheetsRef = useRef(syncAllMappedSheets);
+  syncAllMappedSheetsRef.current = syncAllMappedSheets;
 
   // Firebase Auth listener — stays signed in across reloads & immediately hydrates cached CRM data + cloud sheet mappings
   useEffect(() => {
@@ -878,9 +996,15 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
 
-        const hasMapped = await hydrateCloudConfigForUser(signedUser.uid);
-        if (token && hasMapped && !isSigningInRef.current) {
-          syncAllMappedSheets().catch(() => {});
+        const hasMapped = await hydrateCloudConfigForUserRef.current(signedUser.uid);
+        if (
+          token &&
+          hasMapped &&
+          !isSigningInRef.current &&
+          autoSyncedUidRef.current !== signedUser.uid
+        ) {
+          autoSyncedUidRef.current = signedUser.uid;
+          syncAllMappedSheetsRef.current().catch(() => {});
         }
       },
       () => {
@@ -890,26 +1014,45 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         cacheHydratedUidRef.current = null;
         cloudConfigLoadedUidRef.current = null;
         cloudHydratePromiseRef.current = null;
+        autoSyncedUidRef.current = null;
+        lastCloudConfigSigRef.current = '';
       }
     );
     return () => unsub();
-  }, [hydrateCloudConfigForUser, syncAllMappedSheets]);
+  }, []);
 
-  // Debounced auto-save of per-user Sheet mappings, profile, and templates to Firestore for multi-device sync
+  // Debounced auto-save of per-user Sheet mappings, profile, and templates to Firestore ONLY when actual config changed
   useEffect(() => {
     if (!user?.uid || !user.emailVerified) return;
     if (cloudConfigLoadedUidRef.current !== user.uid) return;
+
+    const nextSig = buildCloudConfigSignature(mappings, businessProfile, templates);
+    if (nextSig === lastCloudConfigSigRef.current) return;
 
     const timer = window.setTimeout(() => {
       saveCloudUserConfig(user.uid, {
         mappings,
         businessProfile,
         templates,
-      }).catch(() => {});
-    }, 900);
+      })
+        .then((saved) => {
+          if (saved) {
+            lastCloudConfigSigRef.current = nextSig;
+          }
+        })
+        .catch(() => {});
+    }, 1200);
 
     return () => window.clearTimeout(timer);
-  }, [user?.uid, user?.emailVerified, mappings, businessProfile, templates, cloudHydrationTick]);
+  }, [
+    user?.uid,
+    user?.emailVerified,
+    mappings,
+    businessProfile,
+    templates,
+    cloudHydrationTick,
+    buildCloudConfigSignature,
+  ]);
 
   // Validate Firestore connectivity once on boot
   useEffect(() => {
@@ -1054,6 +1197,7 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           (k) => mappingsRef.current[k].enabled && mappingsRef.current[k].spreadsheetId
         );
       if (hasMapped) {
+        autoSyncedUidRef.current = res.user.uid;
         await syncAllMappedSheets();
       }
       return true;
@@ -1082,6 +1226,9 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     cacheWriteReadyRef.current = false;
     cloudConfigLoadedUidRef.current = null;
     cloudHydratePromiseRef.current = null;
+    autoSyncedUidRef.current = null;
+    lastCloudConfigSigRef.current = '';
+    formulaScannedKeysRef.current.clear();
     try {
       localStorage.removeItem(STORAGE_KEYS.MAPPINGS);
     } catch {}
@@ -1110,16 +1257,20 @@ export const CRMProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveModuleMapping = useCallback(
     (module: SheetModuleKey, config: SheetMappingConfig) => {
+      const oldName = mappingsRef.current[module]?.sheetName || 'none';
+      const scanKey = `${config.spreadsheetId}|${config.sheetName}|${config.headerRowIndex || 1}`;
+      formulaScannedKeysRef.current.delete(scanKey);
+      mappingsRef.current = { ...mappingsRef.current, [module]: config };
       setMappings((prev) => ({ ...prev, [module]: config }));
       addAuditLog({
         action: 'Updated Sheet Mapping',
         module,
         recordId: config.spreadsheetId || 'unmapped',
-        oldValue: mappings[module]?.sheetName || 'none',
+        oldValue: oldName,
         newValue: `${config.spreadsheetName} / ${config.sheetName}`,
       });
     },
-    [addAuditLog, mappings]
+    [addAuditLog]
   );
 
   const requestCreateLeadsSheet = useCallback(() => {

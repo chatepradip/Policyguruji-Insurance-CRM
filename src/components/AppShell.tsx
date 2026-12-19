@@ -482,11 +482,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
       {/* Toast Stack */}
       {toasts.length > 0 && (
-        <div className="fixed top-16 right-4 z-[80] space-y-2 max-w-sm no-print">
+        <div className="fixed top-16 right-3 sm:right-4 z-[80] space-y-2 max-w-[calc(100vw-1.5rem)] sm:max-w-sm no-print pointer-events-none">
           {toasts.map((t) => (
             <div
               key={t.id}
-              className={`px-4 py-3 rounded-xl text-xs font-semibold shadow-lg border ${
+              className={`px-4 py-3 rounded-xl text-xs font-semibold shadow-lg border break-words ${
                 t.type === 'success'
                   ? 'bg-[#064E3B] text-white border-emerald-700'
                   : t.type === 'error'

@@ -31,7 +31,7 @@ async function sheetsFetch<T>(
   url: string,
   accessToken: string,
   init?: RequestInit,
-  retries = 2
+  retries = 3
 ): Promise<T> {
   let attempt = 0;
   while (true) {
@@ -54,7 +54,13 @@ async function sheetsFetch<T>(
 
     if ((res.status === 429 || res.status >= 500) && attempt < retries) {
       attempt += 1;
-      await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+      const retryAfterSec = Number(res.headers.get('Retry-After') || '0');
+      const jitter = Math.floor(Math.random() * 350);
+      const waitMs =
+        retryAfterSec > 0
+          ? Math.min(retryAfterSec * 1000, 10000)
+          : 1200 * attempt * attempt + jitter;
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
       continue;
     }
 
@@ -121,41 +127,54 @@ export async function readWorksheetData(
   accessToken: string,
   spreadsheetId: string,
   sheetName: string,
-  headerRowIndex = 1
+  headerRowIndex = 1,
+  options?: { skipFormulaScan?: boolean; knownFormulaColumns?: string[] }
 ): Promise<SheetReadResult> {
   const range = `${escapeSheetName(sheetName)}!A${headerRowIndex}:AZ`;
 
+  const formattedPromise = sheetsFetch<{ values?: string[][] }>(
+    `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(
+      range
+    )}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`,
+    accessToken
+  );
+
+  const formulaPromise = options?.skipFormulaScan
+    ? Promise.resolve(null)
+    : // Sample first 12 data rows with FORMULA render option to detect formula columns automatically
+      sheetsFetch<{ values?: string[][] }>(
+        `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(
+          `${escapeSheetName(sheetName)}!A${headerRowIndex + 1}:AZ${headerRowIndex + 12}`
+        )}?valueRenderOption=FORMULA`,
+        accessToken
+      ).catch(() => ({ values: [] }));
+
   const [formattedData, formulaSampleData] = await Promise.all([
-    sheetsFetch<{ values?: string[][] }>(
-      `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(
-        range
-      )}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`,
-      accessToken
-    ),
-    // Sample first 10 data rows with FORMULA render option to detect formula columns automatically
-    sheetsFetch<{ values?: string[][] }>(
-      `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(
-        `${escapeSheetName(sheetName)}!A${headerRowIndex + 1}:AZ${headerRowIndex + 12}`
-      )}?valueRenderOption=FORMULA`,
-      accessToken
-    ).catch(() => ({ values: [] })),
+    formattedPromise,
+    formulaPromise,
   ]);
 
   const rawRows = formattedData.values ?? [];
   if (rawRows.length === 0) {
-    return { headers: [], formulaColumns: [], rows: [] };
+    return {
+      headers: [],
+      formulaColumns: options?.knownFormulaColumns ?? [],
+      rows: [],
+    };
   }
 
   // Preserve exact header strings as they exist in Google Sheets (trimmed only for empty detection, exact key preserved!)
   const headers = rawRows[0].map((h) => String(h ?? ''));
-  const formulaColsSet = new Set<string>();
+  const formulaColsSet = new Set<string>(options?.skipFormulaScan ? options?.knownFormulaColumns ?? [] : []);
 
-  for (const sampleRow of formulaSampleData.values ?? []) {
-    sampleRow.forEach((cell, idx) => {
-      if (typeof cell === 'string' && cell.trim().startsWith('=') && headers[idx]) {
-        formulaColsSet.add(headers[idx]);
-      }
-    });
+  if (formulaSampleData?.values) {
+    for (const sampleRow of formulaSampleData.values) {
+      sampleRow.forEach((cell, idx) => {
+        if (typeof cell === 'string' && cell.trim().startsWith('=') && headers[idx]) {
+          formulaColsSet.add(headers[idx]);
+        }
+      });
+    }
   }
 
   const rows: SheetReadResult['rows'] = [];
